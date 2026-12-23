@@ -150,6 +150,22 @@ public sealed class InventoryBuilderTests
     }
 
     [TestMethod]
+    public void MalformedAnswers_DoNotStopTheSnapshot()
+    {
+        // A TXT key without "=" has a null value, and an answer can lack a name or an address.
+        var inventory = new InventoryBuilder().Build(
+        [
+            Records.Record("Example", Ip, ("_airplay._tcp", 7000, new() { ["model"] = null! })),
+            Records.Record(null!, "192.0.2.22", ("_ipp._tcp", 631, null)),
+            Records.Record("No address", null!, ("_ipp._tcp", 631, null)),
+        ], Start);
+
+        CollectionAssert.AreEquivalent(new[] { Ip, "192.0.2.22" }, inventory.Devices.Select(d => d.IPAddress).ToList());
+        Assert.AreEqual("", inventory.Find(Ip)!.Services.Single().Properties["model"]);
+        Assert.AreEqual("Printer .22", inventory.Find("192.0.2.22")!.Name);
+    }
+
+    [TestMethod]
     public void SearchText_CoversNamesAddressServicesAndTxtRecords()
     {
         var device = new InventoryBuilder().Build(

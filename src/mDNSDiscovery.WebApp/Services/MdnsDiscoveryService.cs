@@ -50,6 +50,9 @@ public class MdnsDiscoveryService : BackgroundService
     /// </summary>
     public NetworkInventory Inventory => _inventory;
 
+    /// <summary>When this service was created, for judging how long a first scan has been overdue.</summary>
+    public DateTime StartedAt { get; } = DateTime.UtcNow;
+
     public IEnumerable<DeviceInfo> GetDevices() => _devices.Values.OrderBy(d => d.Name);
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)

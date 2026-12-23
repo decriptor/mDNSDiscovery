@@ -108,7 +108,7 @@ public static partial class DeviceClassifier
         }
 
         var readable = names
-            .Select(n => HexPrefix().Replace(n, "").Trim())
+            .Select(n => ServicePrefix().Replace(n, "").Trim())
             .Where(n => n.Length > 0 && n != ipAddress && !IsId(n))
             .Order(StringComparer.OrdinalIgnoreCase)
             .FirstOrDefault();
@@ -169,8 +169,10 @@ public static partial class DeviceClassifier
     private static bool IsId(string name)
         => name.StartsWith("RINCON_", StringComparison.OrdinalIgnoreCase) || Guid.TryParse(name, out _) || HexRun().IsMatch(name);
 
-    [GeneratedRegex("^[0-9A-Fa-f]+@")]
-    private static partial Regex HexPrefix();
+    // AirPlay audio puts the hardware address in front ("001122334455@Name"), and a sleep proxy
+    // its rank ("70-35-60-63.1 Name").
+    [GeneratedRegex(@"^(?:[0-9A-Fa-f]+@|\d+-\d+-\d+-\d+(?:\.\d+)? )")]
+    private static partial Regex ServicePrefix();
 
     [GeneratedRegex("[0-9A-Fa-f]{12,}")]
     private static partial Regex HexRun();

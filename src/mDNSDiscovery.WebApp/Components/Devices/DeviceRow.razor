@@ -1,0 +1,57 @@
+<a id="@RowId(Device.IPAddress)"
+   href="@Href"
+   class="device-row cat-@Device.Category.CssName() @(Device.IsNew ? "is-new" : "") @(Device.IsQuiet ? "is-quiet" : "")"
+   aria-current="@(Selected ? "true" : null)"
+   title="@Details">
+    <DeviceTile Device="Device" />
+    <span class="row-text">
+        <span class="row-name">@Device.Name</span>
+        <span class="row-services">@Summary</span>
+    </span>
+    <span class="row-side">
+        @if (Device.IsQuiet)
+        {
+            <span class="row-status">@Ago(ScannedAt - Device.LastSeen)</span>
+        }
+        else if (Device.IsNew)
+        {
+            <span class="row-status badge-new">New</span>
+        }
+        <span class="row-ip">@Device.IPAddress</span>
+    </span>
+</a>
+
+@code {
+    private const int ShownServices = 3;
+
+    [Parameter, EditorRequired]
+    public InventoryDevice Device { get; set; } = default!;
+
+    [Parameter, EditorRequired]
+    public string Href { get; set; } = "";
+
+    [Parameter]
+    public bool Selected { get; set; }
+
+    [Parameter]
+    public DateTime ScannedAt { get; set; }
+
+    public static string RowId(string ipAddress) => $"device-{ipAddress}";
+
+    public static string Ago(TimeSpan silence)
+        => silence < TimeSpan.FromMinutes(1) ? $"{(int)silence.TotalSeconds}s ago" : $"{(int)silence.TotalMinutes}m ago";
+
+    private string Summary
+    {
+        get
+        {
+            var names = Device.ServiceNames;
+            var text = names.Count == 0 ? "No services"
+                : names.Count <= ShownServices ? string.Join(", ", names)
+                : $"{string.Join(", ", names.Take(ShownServices))} +{names.Count - ShownServices}";
+            return Device.Vendor.Length > 0 ? $"{Device.Vendor} · {text}" : text;
+        }
+    }
+
+    private string Details => $"{Device.DeviceType}, last seen {Device.LastSeen.ToLocalTime():HH:mm:ss}";
+}

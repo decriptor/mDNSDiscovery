@@ -3,6 +3,7 @@ using mDNSDiscovery.WebApp;
 using mDNSDiscovery.WebApp.Components;
 using mDNSDiscovery.WebApp.Services;
 using mDNSDiscovery.WebApp.Services.Parsers;
+using Microsoft.FluentUI.AspNetCore.Components;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -12,6 +13,7 @@ builder.AddServiceDefaults();
 // Add services to the container.
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
+builder.Services.AddFluentUIComponents();
 
 // Add HttpClient factory
 builder.Services.AddHttpClient();

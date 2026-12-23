@@ -1,0 +1,18 @@
+@* The square beside a device's name: its own icon when one has been fetched, otherwise its category's. *@
+@inject DeviceIconService IconService
+
+<span class="tile cat-@Device.Category.CssName()" aria-hidden="true">
+    @if (IconService.GetCachedIcon(Device) is { } image)
+    {
+        <img src="@image.GetDataUri()" alt="" />
+    }
+    else
+    {
+        <FluentIcon Value="@Device.Icon()" />
+    }
+</span>
+
+@code {
+    [Parameter, EditorRequired]
+    public InventoryDevice Device { get; set; } = default!;
+}

@@ -113,6 +113,10 @@ public sealed class DeviceClassifierTests
     }
 
     [TestMethod]
+    public void Name_RemovesSleepProxyRank()
+        => Assert.AreEqual("Living Room", ClassifyServices("70-35-60-63.1 Living Room", "_sleep-proxy._udp").Name);
+
+    [TestMethod]
     [DataRow("RINCON_EXAMPLE01400", "_sonos._tcp", "Sonos speaker .31")]
     [DataRow("9f1c2d3e-0000-4000-8000-0123456789ab", "_ssh._tcp", "SSH Server .31")]
     [DataRow("0123456789ab", "_http._tcp", "Network Device .31")]

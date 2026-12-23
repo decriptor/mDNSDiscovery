@@ -1,0 +1,57 @@
+@implements IDisposable
+@inject MdnsDiscoveryService Discovery
+
+<span class="scan-status @_state.ToString().ToLowerInvariant()" title="@LastScan">
+    <span class="scan-dot" aria-hidden="true"></span>@Text
+</span>
+<span class="visually-hidden" role="status">@(_state == State.Stalled ? Text : "")</span>
+
+@code {
+    private enum State { Live, Scanning, Stalled }
+
+    private static readonly TimeSpan StalledAfter = TimeSpan.FromMinutes(2);
+
+    private Timer? _timer;
+    private State _state;
+
+    private string LastScan => Discovery.Inventory.ScanCount == 0
+        ? "No scan has finished yet"
+        : $"Last scan {Discovery.Inventory.ScannedAt.ToLocalTime():HH:mm:ss}";
+
+    private string Text => _state switch
+    {
+        State.Scanning => "Scanning",
+        State.Stalled when Discovery.Inventory.ScanCount == 0 => "Scan stalled, none has succeeded",
+        State.Stalled => $"Scan stalled since {Discovery.Inventory.ScannedAt.ToLocalTime():HH:mm:ss}",
+        _ => "Live",
+    };
+
+    protected override void OnInitialized()
+    {
+        _state = Current();
+
+        // Scans start and fail without an event, so look at the clock.
+        _timer = new Timer(_ => InvokeAsync(Update), null, TimeSpan.FromMilliseconds(500), TimeSpan.FromMilliseconds(500));
+    }
+
+    private void Update()
+    {
+        var state = Current();
+        if (state != _state)
+        {
+            _state = state;
+            StateHasChanged();
+        }
+    }
+
+    private State Current()
+    {
+        var inventory = Discovery.Inventory;
+        var lastGood = inventory.ScanCount == 0 ? Discovery.StartedAt : inventory.ScannedAt;
+        return DateTime.UtcNow - lastGood > StalledAfter ? State.Stalled
+            : Discovery.IsScanning || inventory.ScanCount == 0 ? State.Scanning
+            : State.Live;
+    }
+
+    public void Dispose() => _timer?.Dispose();
+}

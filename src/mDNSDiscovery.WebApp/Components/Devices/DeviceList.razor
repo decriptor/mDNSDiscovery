@@ -1,0 +1,177 @@
+@inject DeviceIconService IconService
+@implements IDisposable
+
+@{
+    var groups = _filter.Apply(Inventory.Devices);
+    var shown = groups.Sum(g => g.Count());
+}
+
+<header class="list-header">
+    <div class="list-title">
+        <h1>@Count(Inventory.Devices.Count, "device")</h1>
+        <span class="list-sub">@Count(Inventory.ServiceCount, "service")</span>
+        <ScanStatus />
+    </div>
+    <div class="list-tools">
+        <FluentTextInput Class="list-search" @bind-Value="Search" Immediate="true" ImmediateDelay="150"
+                         TextInputType="TextInputType.Search" AriaLabel="Search devices"
+                         Placeholder="Name, address, service or TXT record">
+            <StartTemplate><FluentIcon Value="@(new Icons.Regular.Size20.Search())" /></StartTemplate>
+        </FluentTextInput>
+        <FluentButton IconStart="@(new Icons.Regular.Size20.Filter())" OnClick="@(() => _showOptions = !_showOptions)"
+                      aria-expanded="@(_showOptions ? "true" : "false")" aria-controls="list-options">
+            Filter and sort
+        </FluentButton>
+    </div>
+
+    <div class="chips" role="group" aria-label="Category">
+        <button type="button" class="chip" aria-pressed="@Pressed(null)" @onclick="() => SetCategory(null)">All</button>
+        @foreach (var group in Inventory.Devices.GroupBy(d => d.Category).OrderBy(g => g.Key))
+        {
+            <button type="button" class="chip cat-@group.Key.CssName()" aria-pressed="@Pressed(group.Key)" @onclick="() => SetCategory(group.Key)">
+                @group.Key.Label() <span class="chip-count">@group.Count()</span>
+            </button>
+        }
+    </div>
+
+    <div id="list-options" class="list-options" hidden="@(!_showOptions)">
+        <label>
+            Vendor
+            <select value="@_filter.Vendor" @onchange="e => _filter = _filter with { Vendor = Text(e) }">
+                <option value="">All vendors</option>
+                @foreach (var vendor in Values(d => d.Vendor))
+                {
+                    <option value="@vendor">@vendor</option>
+                }
+            </select>
+        </label>
+        <label>
+            Type
+            <select value="@_filter.DeviceType" @onchange="e => _filter = _filter with { DeviceType = Text(e) }">
+                <option value="">All types</option>
+                @foreach (var type in Values(d => d.DeviceType))
+                {
+                    <option value="@type">@type</option>
+                }
+            </select>
+        </label>
+        <label>
+            Sort
+            <select value="@_filter.Sort" @onchange="e => _filter = _filter with { Sort = Enum.Parse<DeviceSort>(Text(e)) }">
+                @foreach (var (sort, label) in Sorts)
+                {
+                    <option value="@sort">@label</option>
+                }
+            </select>
+        </label>
+    </div>
+
+    @if (!_filter.IsDefault)
+    {
+        <div class="list-filtered">
+            <span role="status">Showing @shown of @Inventory.Devices.Count</span>
+            <button type="button" class="link-button" @onclick="Clear">Clear all</button>
+        </div>
+    }
+</header>
+
+@if (Inventory.Devices.Count == 0)
+{
+    <div class="empty">
+        <p class="empty-title">@(Inventory.ScanCount == 0 ? "Looking for devices" : "Nothing is advertising itself yet")</p>
+        <p>Devices appear here as they answer. The first ones usually take a few seconds.</p>
+    </div>
+}
+else if (shown == 0)
+{
+    <div class="empty">
+        <p class="empty-title">No devices match</p>
+        <p><button type="button" class="link-button" @onclick="Clear">Clear all filters</button></p>
+    </div>
+}
+
+@foreach (var group in groups)
+{
+    <section @key="group.Key" class="group cat-@group.Key.CssName()" aria-labelledby="group-@group.Key.CssName()">
+        <h2 id="group-@group.Key.CssName()">@group.Key.Label() <span class="group-count">@group.Count()</span></h2>
+        <div class="rows">
+            @foreach (var device in group)
+            {
+                <DeviceRow @key="device.IPAddress" Device="device" Href="@Href(device)" ScannedAt="Inventory.ScannedAt"
+                           Selected="@(device.IPAddress == SelectedIp)" />
+            }
+        </div>
+    </section>
+}
+
+@code {
+    private static readonly (DeviceSort, string)[] Sorts =
+    [
+        (DeviceSort.Name, "Name (A–Z)"),
+        (DeviceSort.NameDescending, "Name (Z–A)"),
+        (DeviceSort.IPAddress, "IP address"),
+        (DeviceSort.LastSeen, "Last seen"),
+        (DeviceSort.LastSeenOldest, "Oldest first"),
+        (DeviceSort.Vendor, "Vendor"),
+        (DeviceSort.Type, "Type"),
+    ];
+
+    private readonly HashSet<string> _iconsRequested = [];
+    private DeviceFilter _filter = new();
+    private bool _showOptions;
+    private bool _loadingIcons;
+    private bool _disposed;
+
+    [Parameter, EditorRequired]
+    public NetworkInventory Inventory { get; set; } = NetworkInventory.Empty;
+
+    [Parameter, EditorRequired]
+    public Func<InventoryDevice, string> Href { get; set; } = default!;
+
+    [Parameter]
+    public string? SelectedIp { get; set; }
+
+    private string? Search
+    {
+        get => _filter.Search;
+        set => _filter = _filter with { Search = value ?? "" };
+    }
+
+    private static string Count(int count, string noun) => $"{count} {noun}{(count == 1 ? "" : "s")}";
+
+    private static string Text(ChangeEventArgs e) => e.Value?.ToString() ?? "";
+
+    private string Pressed(DeviceCategory? category) => _filter.Category == category ? "true" : "false";
+
+    private void SetCategory(DeviceCategory? category) => _filter = _filter with { Category = category };
+
+    private void Clear() => _filter = new();
+
+    private IEnumerable<string> Values(Func<InventoryDevice, string> select)
+        => Inventory.Devices.Select(select).Where(v => v.Length > 0).Distinct().Order(StringComparer.OrdinalIgnoreCase);
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_loadingIcons)
+        {
+            return;
+        }
+
+        // Fetch the icons devices advertise, one at a time, once for each stay on the network.
+        _loadingIcons = true;
+        while (Inventory.Devices.FirstOrDefault(d => !_iconsRequested.Contains(d.CacheKey)) is { } device && !_disposed)
+        {
+            _iconsRequested.Add(device.CacheKey);
+            if (IconService.GetCachedIcon(device) is null
+                && await IconService.GetDeviceIconAsync(device) is not null
+                && !_disposed)
+            {
+                StateHasChanged();
+            }
+        }
+
+        _loadingIcons = false;
+    }
+
+    public void Dispose() => _disposed = true;
+}

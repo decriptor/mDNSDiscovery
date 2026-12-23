@@ -1,5 +1,7 @@
 using System.Collections.Concurrent;
 
+using mDNSDiscovery.WebApp.Services.Inventory;
+
 namespace mDNSDiscovery.WebApp.Services;
 
 public class DeviceIconService
@@ -14,6 +16,32 @@ public class DeviceIconService
         _httpClientFactory = httpClientFactory;
         _logger = logger;
     }
+
+    /// <summary>
+    /// The icon if it has already been fetched. Never contacts the device.
+    /// </summary>
+    public DeviceIconData? GetCachedIcon(InventoryDevice device)
+        => IconSource(device) is { } source
+            && source.Properties.TryGetValue("ic", out var iconPath)
+            && _iconCache.TryGetValue($"{device.IPAddress}:{iconPath}", out var cached)
+                ? cached.Data
+                : null;
+
+    /// <summary>Fetches the icon a device advertises, if any, from the device.</summary>
+    public Task<DeviceIconData?> GetDeviceIconAsync(InventoryDevice device)
+        => IconSource(device) is { } source ? GetDeviceIconAsync(source) : Task.FromResult<DeviceIconData?>(null);
+
+    /// <summary>The advertised path ("ic") can be on any of the device's services.</summary>
+    private static DeviceInfo? IconSource(InventoryDevice device)
+        => device.Services.FirstOrDefault(s => s.Properties.ContainsKey("ic")) is { } service
+            ? new DeviceInfo
+            {
+                Name = device.Name,
+                IPAddress = device.IPAddress,
+                Port = service.Port,
+                Properties = new(service.Properties),
+            }
+            : null;
 
     public async Task<DeviceIconData?> GetDeviceIconAsync(DeviceInfo device)
     {

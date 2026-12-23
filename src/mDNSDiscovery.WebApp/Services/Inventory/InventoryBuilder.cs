@@ -23,7 +23,9 @@ public sealed class InventoryBuilder
         var tracked = new Dictionary<string, (DateTime FirstSeen, bool Arrived)>();
         var devices = new List<InventoryDevice>();
 
-        foreach (var group in records.GroupBy(r => r.IPAddress))
+        // Anything on the network can answer a scan, and Zeroconf passes on what was missing from the
+        // answer as null. Without an address there is nothing to show or select.
+        foreach (var group in records.Where(r => !string.IsNullOrEmpty(r.IPAddress)).GroupBy(r => r.IPAddress))
         {
             if (!_tracked.TryGetValue(group.Key, out var seen))
             {
@@ -53,17 +55,17 @@ public sealed class InventoryBuilder
         [
             .. records
                 .SelectMany(r => r.Endpoints, (r, e) => new InventoryService(
-                    r.Name,
+                    r.Name ?? "",
                     e.ServiceType,
                     ServiceNames.Friendly(e.ServiceType),
                     e.Port,
-                    new ReadOnlyDictionary<string, string>(new Dictionary<string, string>(e.Properties)),
+                    new ReadOnlyDictionary<string, string>(e.Properties.ToDictionary(p => p.Key, p => p.Value ?? "")),
                     e.LastSeen))
                 .OrderBy(s => s.FriendlyName, StringComparer.OrdinalIgnoreCase)
                 .ThenBy(s => s.Port)
                 .ThenBy(s => s.RecordName, StringComparer.Ordinal),
         ];
-        List<string> names = [.. records.Select(r => r.Name).Distinct().Order(StringComparer.Ordinal)];
+        List<string> names = [.. records.Select(r => r.Name ?? "").Distinct().Order(StringComparer.Ordinal)];
         var lastSeen = records.Max(r => r.LastSeen);
         var vendor = DeviceClassifier.GetVendor(services, names);
         var deviceType = DeviceClassifier.GetDeviceType(services, names);

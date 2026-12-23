@@ -1,23 +1,36 @@
-﻿@inherits LayoutComponentBase
+@inherits LayoutComponentBase
 
-<div class="page">
-    <div class="sidebar">
-        <NavMenu />
-    </div>
+<div class="shell">
+    <nav class="rail" aria-label="Main">
+        <NavLink class="rail-link" href="" Match="NavLinkMatch.All" title="Devices">
+            <FluentIcon Value="@(new Icons.Regular.Size24.DeviceMeetingRoomRemote())" />
+            <span>Devices</span>
+        </NavLink>
+        <NavLink class="rail-link" href="network-map" title="Network map">
+            <FluentIcon Value="@(new Icons.Regular.Size24.Organization())" />
+            <span>Map</span>
+        </NavLink>
+        <NavLink class="rail-link" href="properties" title="Property reference">
+            <FluentIcon Value="@(new Icons.Regular.Size24.BookOpen())" />
+            <span>Reference</span>
+        </NavLink>
+        <div class="rail-gap"></div>
+        <ThemeSwitch />
+        <NavLink class="rail-link" href="about" title="About">
+            <FluentIcon Value="@(new Icons.Regular.Size24.Info())" />
+            <span>About</span>
+        </NavLink>
+    </nav>
 
-    <main>
-        <div class="top-row px-4">
-            <a href="/about">About</a>
-        </div>
-
-        <article class="content px-4">
-            @Body
-        </article>
+    <main class="shell-main">
+        @Body
     </main>
 </div>
+
+<FluentProviders />
 
 <div id="blazor-error-ui" role="alert" data-nosnippet>
     An unhandled error has occurred.
     <a href="." class="reload">Reload</a>
-    <button type="button" class="dismiss" aria-label="Dismiss">🗙</button>
+    <button type="button" class="dismiss" aria-label="Dismiss">✕</button>
 </div>

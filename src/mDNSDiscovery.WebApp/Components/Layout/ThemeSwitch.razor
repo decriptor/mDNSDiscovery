@@ -1,0 +1,48 @@
+@inject IThemeService Themes
+
+<button type="button" class="rail-link" title="@Label" aria-label="@Label" @onclick="NextAsync">
+    <FluentIcon Value="@Icon" />
+    <span>@_mode</span>
+</button>
+
+@code {
+    private ThemeMode _mode = ThemeMode.System;
+
+    private string Label => $"Theme: {_mode.ToString().ToLowerInvariant()}. Change theme";
+
+    private Icon Icon => _mode switch
+    {
+        ThemeMode.Light => new Icons.Regular.Size24.WeatherSunny(),
+        ThemeMode.Dark => new Icons.Regular.Size24.WeatherMoon(),
+        _ => new Icons.Regular.Size24.DarkTheme(),
+    };
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        try
+        {
+            _mode = (await Themes.GetThemeSettingsAsync())?.Mode ?? ThemeMode.System;
+            StateHasChanged();
+        }
+        catch (JSDisconnectedException)
+        {
+            // The page is closing.
+        }
+    }
+
+    private async Task NextAsync()
+    {
+        _mode = _mode switch
+        {
+            ThemeMode.System => ThemeMode.Light,
+            ThemeMode.Light => ThemeMode.Dark,
+            _ => ThemeMode.System,
+        };
+        await Themes.SetThemeAsync(_mode);
+    }
+}
