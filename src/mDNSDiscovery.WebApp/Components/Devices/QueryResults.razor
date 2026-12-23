@@ -1,0 +1,110 @@
+@* What a query learned about a device, one section per kind of service it answered for. *@
+@using mDNSDiscovery.WebApp.Components.Shared
+
+@if (Info.GoogleInfo != null)
+{
+    <GoogleCastInfoSection GoogleInfo="@Info.GoogleInfo" SearchTerm="@SearchTerm" />
+}
+@if (Info.AppleInfo != null && Info.AppleInfo.Available)
+{
+    <AirPlayInfoSection AppleInfo="@Info.AppleInfo" SearchTerm="@SearchTerm" />
+}
+@if (Info.HomeKitInfo != null && Info.HomeKitInfo.Available)
+{
+    <HomeKitInfoSection HomeKitInfo="@Info.HomeKitInfo" SearchTerm="@SearchTerm" />
+}
+@if (Info.SshInfo != null && Info.SshInfo.Available)
+{
+    <SshInfoSection SshInfo="@Info.SshInfo" SearchTerm="@SearchTerm" DeviceIpAddress="@Info.Device.IPAddress" />
+}
+@if (Info.MatterInfo != null && Info.MatterInfo.Available)
+{
+    <MatterInfoSection MatterInfo="@Info.MatterInfo" SearchTerm="@SearchTerm" />
+}
+@if (Info.SmbInfo != null && Info.SmbInfo.Available)
+{
+    <SmbInfoSection SmbInfo="@Info.SmbInfo" SearchTerm="@SearchTerm" DeviceIpAddress="@Info.Device.IPAddress" />
+}
+@if (Info.CompanionLinkInfo != null && Info.CompanionLinkInfo.Available)
+{
+    <CompanionLinkInfoSection CompanionLinkInfo="@Info.CompanionLinkInfo" SearchTerm="@SearchTerm" />
+}
+@if (Info.GeneralDeviceInfo != null && Info.GeneralDeviceInfo.Available)
+{
+    <GeneralDeviceInfoSection DeviceInfo="@Info.GeneralDeviceInfo" SearchTerm="@SearchTerm" />
+}
+@if (Info.HueInfo != null && Info.HueInfo.Available)
+{
+    <HueInfoSection HueInfo="@Info.HueInfo" SearchTerm="@SearchTerm" />
+}
+@if (Info.HttpServiceInfo != null && Info.HttpServiceInfo.Available)
+{
+    <HttpServiceInfoSection HttpServiceInfo="@Info.HttpServiceInfo" SearchTerm="@SearchTerm" />
+}
+@if (Info.PrinterInfo != null && Info.PrinterInfo.Available)
+{
+    <PrinterInfoSection PrinterInfo="@Info.PrinterInfo" SearchTerm="@SearchTerm" />
+}
+@if (Info.RaopInfo != null && Info.RaopInfo.Available)
+{
+    <RaopInfoSection RaopInfo="@Info.RaopInfo" SearchTerm="@SearchTerm" />
+}
+@if (Info.ADiskInfo != null && Info.ADiskInfo.Available)
+{
+    <ADiskInfoSection ADiskInfo="@Info.ADiskInfo" SearchTerm="@SearchTerm" />
+}
+@if (Info.ScannerInfo != null && Info.ScannerInfo.Available)
+{
+    <ScannerInfoSection ScannerInfo="@Info.ScannerInfo" SearchTerm="@SearchTerm" />
+}
+@if (Info.HomebridgeInfo != null && Info.HomebridgeInfo.Available)
+{
+    <HomebridgeInfoSection HomebridgeInfo="@Info.HomebridgeInfo" SearchTerm="@SearchTerm" />
+}
+@if (Info.SpotifyConnectInfo != null && Info.SpotifyConnectInfo.Available)
+{
+    <SpotifyConnectInfoSection SpotifyConnectInfo="@Info.SpotifyConnectInfo" SearchTerm="@SearchTerm" />
+}
+@if (Info.AirPlayVideoInfo != null && Info.AirPlayVideoInfo.Available)
+{
+    <AirPlayVideoInfoSection AirPlayVideoInfo="@Info.AirPlayVideoInfo" SearchTerm="@SearchTerm" />
+}
+@if (Info.DaapInfo != null && Info.DaapInfo.Available)
+{
+    <DaapInfoSection DaapInfo="@Info.DaapInfo" SearchTerm="@SearchTerm" />
+}
+@if (Info.AfpInfo != null && Info.AfpInfo.Available)
+{
+    <AfpInfoSection AfpInfo="@Info.AfpInfo" SearchTerm="@SearchTerm" />
+}
+@if (Info.NfsInfo != null && Info.NfsInfo.Available)
+{
+    <NfsInfoSection NfsInfo="@Info.NfsInfo" SearchTerm="@SearchTerm" />
+}
+
+@if (Info.ParserErrors.Count > 0)
+{
+    <section class="info-card">
+        <div class="info-head"><h4>Not answered</h4></div>
+        <div class="info-body">
+            @foreach (var error in Info.ParserErrors)
+            {
+                <div class="note note-warn">
+                    <strong>@error.ParserName:</strong> @error.ErrorMessage
+                    <details>
+                        <summary>Full error</summary>
+                        <pre>@error.FullException</pre>
+                    </details>
+                </div>
+            }
+        </div>
+    </section>
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public DeviceExtendedInfo Info { get; set; } = default!;
+
+    [Parameter]
+    public string SearchTerm { get; set; } = "";
+}

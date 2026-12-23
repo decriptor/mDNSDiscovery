@@ -1,0 +1,125 @@
+@* A page beside the selected device's panel. The list and the map both sit in one. *@
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+@inject NavigationManager Navigation
+@inject DeviceSession Session
+
+<div class="workspace @(IsOpen ? "panel-open" : "") @(Session.PanelIsWide ? "panel-wide" : "")">
+    <div class="workspace-list">
+        @ChildContent
+    </div>
+
+    @if (IsOpen)
+    {
+        <aside class="panel" aria-labelledby="panel-title">
+            <div class="panel-bar">
+                <NavLink class="panel-back" href="@CloseHref">← Back</NavLink>
+                <button type="button" class="panel-button panel-widen" aria-pressed="@(Session.PanelIsWide ? "true" : "false")"
+                        title="@(Session.PanelIsWide ? "Make the panel narrower" : "Make the panel wider")"
+                        aria-label="Wide panel" @onclick="ToggleWidth">
+                    <FluentIcon Value="@WidthIcon" />
+                </button>
+                <NavLink class="panel-button panel-close" href="@CloseHref" title="Close" aria-label="Close panel">
+                    <FluentIcon Value="@(new Icons.Regular.Size20.Dismiss())" />
+                </NavLink>
+            </div>
+
+            @if (_device is not null)
+            {
+                <DevicePanel @ref="_panel" Device="_device" ScannedAt="Inventory.ScannedAt" IsGone="_isGone" />
+            }
+            else
+            {
+                <div class="empty">
+                    <h2 id="panel-title" class="empty-title">@SelectedIp</h2>
+                    <p>@(Inventory.ScanCount == 0 ? "Still scanning. It will appear here if it answers." : "Not on the network right now.")</p>
+                </div>
+            }
+        </aside>
+    }
+</div>
+
+@code {
+    private DevicePanel? _panel;
+    private InventoryDevice? _device;
+    private bool _isGone;
+    private string? _previousIp;
+    private string? _focusRow;
+    private bool _focusPanel;
+    private bool _hasRendered;
+    private IJSObjectReference? _module;
+
+    [Parameter, EditorRequired]
+    public NetworkInventory Inventory { get; set; } = NetworkInventory.Empty;
+
+    [Parameter]
+    public string? SelectedIp { get; set; }
+
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+
+    private bool IsOpen => !string.IsNullOrEmpty(SelectedIp);
+
+    private string CloseHref => Navigation.GetUriWithQueryParameter("device", (string?)null);
+
+    private Icon WidthIcon => Session.PanelIsWide
+        ? new Icons.Regular.Size20.PanelRightContract()
+        : new Icons.Regular.Size20.PanelRightExpand();
+
+    private void ToggleWidth() => Session.PanelIsWide = !Session.PanelIsWide;
+
+    protected override void OnParametersSet()
+    {
+        if (SelectedIp != _previousIp)
+        {
+            // Not on the first render: a page opened from a link should start at its top.
+            _focusPanel = _hasRendered && string.IsNullOrEmpty(_previousIp) && IsOpen;
+            _focusRow = _hasRendered && !IsOpen && _previousIp is not null ? DeviceRow.RowId(_previousIp) : null;
+            _previousIp = SelectedIp;
+            _device = null;
+        }
+
+        // Keep showing a device that leaves while its panel is open.
+        var current = IsOpen ? Inventory.Find(SelectedIp!) : null;
+        _isGone = current is null && _device is not null;
+        _device = current ?? _device;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        _hasRendered = true;
+        try
+        {
+            if (_focusPanel && _panel is not null)
+            {
+                _focusPanel = false;
+                await _panel.FocusAsync();
+            }
+            else if (_focusRow is { } row)
+            {
+                _focusRow = null;
+                _module ??= await JS.InvokeAsync<IJSObjectReference>("import", "./js/focus.js");
+                await _module.InvokeVoidAsync("focusById", row);
+            }
+        }
+        catch (JSDisconnectedException)
+        {
+            // The page is closing.
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_module is not null)
+        {
+            try
+            {
+                await _module.DisposeAsync();
+            }
+            catch (JSDisconnectedException)
+            {
+                // The browser has already gone, and the module with it.
+            }
+        }
+    }
+}

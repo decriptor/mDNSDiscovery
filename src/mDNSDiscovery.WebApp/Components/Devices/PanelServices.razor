@@ -1,0 +1,77 @@
+@inject DeviceSession Session
+
+<div class="actions">
+    <FluentTextInput Class="grow" @bind-Value="_search" Immediate="true" ImmediateDelay="150" TextInputType="TextInputType.Search"
+                     AriaLabel="Search properties" Placeholder="Search properties" />
+    <QueryButton Device="Device" />
+</div>
+@if (Session.QueryError(Device) is { } error)
+{
+    <p class="note note-warn" role="alert">The query failed: @error</p>
+}
+
+@foreach (var service in Device.Services)
+{
+    var properties = Matching(service);
+    if (Search.Length > 0 && properties.Count == 0)
+    {
+        continue;
+    }
+
+    <section class="service">
+        <header>
+            <h3>@service.FriendlyName</h3>
+            @if (service.Port > 0)
+            {
+                <span class="mono">:@service.Port</span>
+            }
+        </header>
+        <p class="muted"><code>@service.ServiceType</code> from @(service.RecordName.Length > 0 ? service.RecordName : "an unnamed record")</p>
+        @if (properties.Count > 0)
+        {
+            <table class="data-table">
+                <thead><tr><th>Property</th><th>Value</th></tr></thead>
+                <tbody>
+                    @foreach (var (key, value) in properties)
+                    {
+                        var description = PropertyDescriptionHelper.GetDescription(key);
+                        <tr>
+                            <td>
+                                <code>@key</code>
+                                @if (description is not null)
+                                {
+                                    <small title="@description.Description">@description.Name</small>
+                                }
+                            </td>
+                            <td>@value</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+    </section>
+}
+
+@if (Session.GetExtendedInfo(Device) is { } info)
+{
+    <h3 class="query-title">From the query</h3>
+    <QueryResults Info="info" SearchTerm="@Search" />
+}
+else
+{
+    <p class="muted">This is what the device advertises. Query it to connect to it and learn more.</p>
+}
+
+@code {
+    private string? _search = "";
+
+    [Parameter, EditorRequired]
+    public InventoryDevice Device { get; set; } = default!;
+
+    private string Search => _search?.Trim() ?? "";
+
+    private List<KeyValuePair<string, string>> Matching(InventoryService service)
+        => [.. service.Properties
+            .Where(p => p.Key.Contains(Search, StringComparison.OrdinalIgnoreCase) || p.Value.Contains(Search, StringComparison.OrdinalIgnoreCase))
+            .OrderBy(p => p.Key, StringComparer.OrdinalIgnoreCase)];
+}

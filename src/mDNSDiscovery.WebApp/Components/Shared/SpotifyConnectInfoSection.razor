@@ -2,83 +2,82 @@
 
 @if (HasMatches)
 {
-    <div class="border rounded p-3 mb-3">
-        <h5 class="d-flex align-items-center gap-2">
-            <i class="bi bi-spotify" aria-hidden="true"></i>
+    <div class="info-item">
+        <h4>
             Spotify Connect
             @if (SpotifyConnectInfo.Available)
             {
-                <span class="badge bg-success">Available</span>
+                <span class="tag tag-ok">Available</span>
             }
-        </h5>
+        </h4>
 
-        <div class="mt-3">
+        <div>
             @if (!string.IsNullOrEmpty(SpotifyConnectInfo.RemoteName))
             {
-                <div class="mb-2">
+                <div>
                     <strong>Device Name:</strong> @SpotifyConnectInfo.RemoteName
                 </div>
             }
 
             @if (!string.IsNullOrEmpty(SpotifyConnectInfo.Version))
             {
-                <div class="mb-2">
+                <div>
                     <strong>Version:</strong> <code>@SpotifyConnectInfo.Version</code>
                 </div>
             }
 
             @if (!string.IsNullOrEmpty(SpotifyConnectInfo.Stack))
             {
-                <div class="mb-2">
+                <div>
                     <strong>Stack:</strong> <code>@SpotifyConnectInfo.Stack</code>
                 </div>
             }
 
             @if (!string.IsNullOrEmpty(SpotifyConnectInfo.DeviceId))
             {
-                <div class="mb-2">
-                    <strong>Device ID:</strong> <code class="small">@SpotifyConnectInfo.DeviceId</code>
+                <div>
+                    <strong>Device ID:</strong> <code>@SpotifyConnectInfo.DeviceId</code>
                 </div>
             }
 
             @if (!string.IsNullOrEmpty(SpotifyConnectInfo.ActiveUser))
             {
-                <div class="mb-2">
+                <div>
                     <strong>Active User:</strong> @SpotifyConnectInfo.ActiveUser
                 </div>
             }
 
             @if (SpotifyConnectInfo.AccountRequired)
             {
-                <div class="mb-2">
-                    <span class="badge bg-warning">
-                        <i class="bi bi-lock" aria-hidden="true"></i> Account Required
+                <div>
+                    <span class="tag tag-warn">
+                        Account Required
                     </span>
                 </div>
             }
 
             @if (!string.IsNullOrEmpty(SpotifyConnectInfo.CPath))
             {
-                <div class="mb-2">
+                <div>
                     <strong>Connection Path:</strong> <code>@SpotifyConnectInfo.CPath</code>
                 </div>
             }
 
             @if (SpotifyConnectInfo.Port > 0)
             {
-                <div class="mb-2">
+                <div>
                     <strong>Port:</strong> <code>@SpotifyConnectInfo.Port</code>
                 </div>
             }
 
             @if (SpotifyConnectInfo.Properties.Any())
             {
-                <details class="mt-3">
-                    <summary class="text-muted" style="cursor: pointer;">
+                <details>
+                    <summary class="muted">
                         <small>All Properties (@SpotifyConnectInfo.Properties.Count)</small>
                     </summary>
-                    <div class="mt-2">
-                        <table class="table table-sm table-bordered">
+                    <div>
+                        <table class="data-table">
                             <thead>
                                 <tr>
                                     <th>Key</th>
@@ -99,8 +98,7 @@
                 </details>
             }
 
-            <div class="alert alert-info mt-3 mb-0">
-                <i class="bi bi-info-circle" aria-hidden="true"></i>
+            <div class="note">
                 <strong>About Spotify Connect:</strong> Allows you to control playback on this device from any Spotify app
             </div>
         </div>

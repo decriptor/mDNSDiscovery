@@ -1,0 +1,52 @@
+@implements IDisposable
+@inject DeviceSession Session
+
+<div class="panel-head cat-@Device.Category.CssName()">
+    <DeviceTile Device="Device" />
+    <div class="panel-names">
+        <h2 id="panel-title" tabindex="-1" @ref="_heading">@Device.Name</h2>
+        <p><span class="mono">@Device.IPAddress</span> · @Device.Category.Label()</p>
+    </div>
+</div>
+
+@if (IsGone)
+{
+    <p class="note note-warn" role="status">No longer seen. This is what it last advertised.</p>
+}
+else if (Device.IsQuiet)
+{
+    <p class="note">Quiet: last heard @DeviceRow.Ago(ScannedAt - Device.LastSeen).</p>
+}
+
+<FluentTabs Class="panel-tabs" @bind-ActiveTabId="Session.PanelTab">
+    <FluentTab Id="overview" Header="Overview">
+        <PanelOverview Device="Device" />
+    </FluentTab>
+    <FluentTab Id="services" Header="@($"Services ({Device.Services.Count})")">
+        <PanelServices Device="Device" />
+    </FluentTab>
+    <FluentTab Id="tools" Header="Tools">
+        <PanelTools Device="Device" />
+    </FluentTab>
+</FluentTabs>
+
+@code {
+    private ElementReference _heading;
+
+    [Parameter, EditorRequired]
+    public InventoryDevice Device { get; set; } = default!;
+
+    [Parameter]
+    public DateTime ScannedAt { get; set; }
+
+    [Parameter]
+    public bool IsGone { get; set; }
+
+    public ValueTask FocusAsync() => _heading.FocusAsync();
+
+    protected override void OnInitialized() => Session.Changed += OnSessionChanged;
+
+    private void OnSessionChanged() => _ = InvokeAsync(StateHasChanged);
+
+    public void Dispose() => Session.Changed -= OnSessionChanged;
+}

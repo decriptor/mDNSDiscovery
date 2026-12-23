@@ -27,8 +27,9 @@ public static class Categories
     /// <summary>The category's icon, or a closer one where speakers and phones are easy to tell.</summary>
     public static Icon Icon(this InventoryDevice device) => device.Category switch
     {
-        DeviceCategory.Media when !Mentions(device, "tv", "chromecast", "roku")
-            && device.Services.Any(s => ServiceNames.ShortType(s.ServiceType) is "raop" or "sonos" or "spotify-connect")
+        DeviceCategory.Media when Mentions(device, "speaker", "home mini", "nest mini", "nest audio", "homepod")
+            || (!Mentions(device, "tv", "chromecast", "roku")
+                && device.Services.Any(s => ServiceNames.ShortType(s.ServiceType) is "raop" or "sonos" or "spotify-connect"))
             => new Icons.Regular.Size24.Speaker2(),
         DeviceCategory.ComputersAndPhones when Mentions(device, "iphone", "ipad", "phone", "tablet")
             => new Icons.Regular.Size24.PhoneTablet(),
@@ -40,7 +41,7 @@ public static class Categories
         foreach (var word in words)
         {
             if (device.Name.Contains(word, StringComparison.OrdinalIgnoreCase)
-                || device.Services.Any(s => s.Properties.Any(p => p.Key is "model" or "am" or "rpMd"
+                || device.Services.Any(s => s.Properties.Any(p => p.Key is "model" or "am" or "rpMd" or "md"
                     && p.Value.Contains(word, StringComparison.OrdinalIgnoreCase))))
             {
                 return true;

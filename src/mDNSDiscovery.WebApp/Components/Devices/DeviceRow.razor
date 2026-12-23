@@ -53,5 +53,5 @@
         }
     }
 
-    private string Details => $"{Device.DeviceType}, last seen {Device.LastSeen.ToLocalTime():HH:mm:ss}";
+    private string Details => $"{Device.IPAddress}, {Device.DeviceType}, last seen {Device.LastSeen.ToLocalTime():HH:mm:ss}";
 }

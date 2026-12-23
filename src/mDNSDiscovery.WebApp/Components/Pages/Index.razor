@@ -1,8 +1,15 @@
 @page "/"
 @inherits InventoryComponentBase
+@inject NavigationManager Navigation
 
 <PageTitle>Devices · mDNS Discovery</PageTitle>
 
-<div class="page-list">
-    <DeviceList Inventory="Inventory" Href="@(d => $"device/{Uri.EscapeDataString($"{d.RawNames[0]}_{d.IPAddress}")}")" />
-</div>
+<DeviceWorkspace Inventory="Inventory" SelectedIp="@SelectedIp">
+    <DeviceList Inventory="Inventory" SelectedIp="@SelectedIp"
+                Href="@(d => Navigation.GetUriWithQueryParameter("device", d.IPAddress))" />
+</DeviceWorkspace>
+
+@code {
+    [SupplyParameterFromQuery(Name = "device")]
+    private string? SelectedIp { get; set; }
+}

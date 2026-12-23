@@ -1,0 +1,57 @@
+@inject DeviceSession Session
+
+@{
+    var runs = Session.Runs(Device);
+    var mac = Session.GetMacAddress(Device);
+}
+
+<div class="tools">
+    @foreach (var tool in DiagnosticTool.All)
+    {
+        <button type="button" class="tool" disabled="@IsRunning(tool)" @onclick="() => Session.RunToolAsync(Device, tool)">
+            <strong>@tool.Label</strong>
+            <span>@tool.Description</span>
+        </button>
+    }
+    @if (mac is not null)
+    {
+        <button type="button" class="tool" disabled="@IsRunning(DiagnosticTool.WakeOnLan)"
+                @onclick="() => Session.RunToolAsync(Device, DiagnosticTool.WakeOnLan, mac)">
+            <strong>@DiagnosticTool.WakeOnLan.Label</strong>
+            <span>@DiagnosticTool.WakeOnLan.Description</span>
+        </button>
+    }
+</div>
+
+<span class="visually-hidden" role="status">@(runs.FirstOrDefault(r => !r.IsRunning) is { } done ? $"{done.Tool.Label} finished" : "")</span>
+
+@if (runs.Count == 0)
+{
+    <p class="muted">Results appear here, newest first, and stay until you reload the page.</p>
+}
+
+@foreach (var run in runs)
+{
+    <section @key="run" class="run">
+        <header>
+            <h3>@run.Tool.Label</h3>
+            <span class="muted">@run.StartedAt.ToLocalTime().ToString("HH:mm:ss")</span>
+            @if (run.IsRunning)
+            {
+                <FluentSpinner Size="SpinnerSize.Tiny" />
+            }
+        </header>
+        @if (run.Result is { } result)
+        {
+            <pre><span class="run-command">@result.Command</span>
+@result.Output.Trim()</pre>
+        }
+    </section>
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public InventoryDevice Device { get; set; } = default!;
+
+    private bool IsRunning(DiagnosticTool tool) => Session.Runs(Device).Any(r => r.IsRunning && r.Tool.Id == tool.Id);
+}

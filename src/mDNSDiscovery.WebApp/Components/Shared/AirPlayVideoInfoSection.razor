@@ -2,60 +2,59 @@
 
 @if (HasMatches)
 {
-    <div class="border rounded p-3 mb-3">
-        <h5 class="d-flex align-items-center gap-2">
-            <i class="bi bi-play-circle" aria-hidden="true"></i>
+    <div class="info-item">
+        <h4>
             AirPlay Video
             @if (AirPlayVideoInfo.Available)
             {
-                <span class="badge bg-success">Available</span>
+                <span class="tag tag-ok">Available</span>
             }
-        </h5>
+        </h4>
 
-        <div class="mt-3">
+        <div>
             @if (!string.IsNullOrEmpty(AirPlayVideoInfo.DeviceType))
             {
-                <div class="mb-2">
+                <div>
                     <strong>Device Type:</strong>
-                    <span class="badge bg-primary">@AirPlayVideoInfo.DeviceType</span>
+                    <span class="tag">@AirPlayVideoInfo.DeviceType</span>
                 </div>
             }
 
             @if (!string.IsNullOrEmpty(AirPlayVideoInfo.Model))
             {
-                <div class="mb-2">
+                <div>
                     <strong>Model:</strong> @AirPlayVideoInfo.Model
                 </div>
             }
 
             @if (AirPlayVideoInfo.Width.HasValue && AirPlayVideoInfo.Height.HasValue)
             {
-                <div class="mb-2">
+                <div>
                     <strong>Display Resolution:</strong> @AirPlayVideoInfo.Width x @AirPlayVideoInfo.Height
                 </div>
             }
 
             @if (AirPlayVideoInfo.SupportsVideo || AirPlayVideoInfo.SupportsAudio || AirPlayVideoInfo.SupportsPhoto)
             {
-                <div class="mb-2">
+                <div>
                     <strong>Capabilities:</strong>
-                    <div class="d-flex flex-wrap gap-1 mt-1">
+                    <div class="tags">
                         @if (AirPlayVideoInfo.SupportsVideo)
                         {
-                            <span class="badge bg-info">
-                                <i class="bi bi-camera-video" aria-hidden="true"></i> Video
+                            <span class="tag">
+                                Video
                             </span>
                         }
                         @if (AirPlayVideoInfo.SupportsAudio)
                         {
-                            <span class="badge bg-info">
-                                <i class="bi bi-volume-up" aria-hidden="true"></i> Audio
+                            <span class="tag">
+                                Audio
                             </span>
                         }
                         @if (AirPlayVideoInfo.SupportsPhoto)
                         {
-                            <span class="badge bg-info">
-                                <i class="bi bi-image" aria-hidden="true"></i> Photo
+                            <span class="tag">
+                                Photo
                             </span>
                         }
                     </div>
@@ -64,12 +63,12 @@
 
             @if (AirPlayVideoInfo.DecodedFeatures.Any())
             {
-                <div class="mb-2">
+                <div>
                     <strong>Features:</strong>
-                    <div class="d-flex flex-wrap gap-1 mt-1">
+                    <div class="tags">
                         @foreach (var feature in AirPlayVideoInfo.DecodedFeatures)
                         {
-                            <span class="badge bg-success">@feature</span>
+                            <span class="tag tag-ok">@feature</span>
                         }
                     </div>
                 </div>
@@ -77,42 +76,42 @@
 
             @if (AirPlayVideoInfo.PasswordRequired || AirPlayVideoInfo.RequiresPassword)
             {
-                <div class="mb-2">
-                    <span class="badge bg-warning">
-                        <i class="bi bi-lock" aria-hidden="true"></i> Password Required
+                <div>
+                    <span class="tag tag-warn">
+                        Password Required
                     </span>
                 </div>
             }
 
             @if (!string.IsNullOrEmpty(AirPlayVideoInfo.SourceVersion))
             {
-                <div class="mb-2">
+                <div>
                     <strong>Source Version:</strong> <code>@AirPlayVideoInfo.SourceVersion</code>
                 </div>
             }
 
             @if (!string.IsNullOrEmpty(AirPlayVideoInfo.DeviceId))
             {
-                <div class="mb-2">
-                    <strong>Device ID:</strong> <code class="small">@AirPlayVideoInfo.DeviceId</code>
+                <div>
+                    <strong>Device ID:</strong> <code>@AirPlayVideoInfo.DeviceId</code>
                 </div>
             }
 
             @if (AirPlayVideoInfo.Port > 0)
             {
-                <div class="mb-2">
+                <div>
                     <strong>Port:</strong> <code>@AirPlayVideoInfo.Port</code>
                 </div>
             }
 
             @if (AirPlayVideoInfo.Properties.Any())
             {
-                <details class="mt-3">
-                    <summary class="text-muted" style="cursor: pointer;">
+                <details>
+                    <summary class="muted">
                         <small>All Properties (@AirPlayVideoInfo.Properties.Count)</small>
                     </summary>
-                    <div class="mt-2">
-                        <table class="table table-sm table-bordered">
+                    <div>
+                        <table class="data-table">
                             <thead>
                                 <tr>
                                     <th>Key</th>

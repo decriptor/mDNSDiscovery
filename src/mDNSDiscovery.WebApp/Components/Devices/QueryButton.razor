@@ -1,0 +1,13 @@
+@inject DeviceSession Session
+
+<FluentButton Appearance="@(Done ? ButtonAppearance.Default : ButtonAppearance.Primary)" Loading="Session.IsQuerying(Device)"
+              OnClick="() => Session.QueryAsync(Device)">
+    @(Session.IsQuerying(Device) ? "Querying…" : Done ? "Query again" : "Query device")
+</FluentButton>
+
+@code {
+    [Parameter, EditorRequired]
+    public InventoryDevice Device { get; set; } = default!;
+
+    private bool Done => Session.GetExtendedInfo(Device) is not null;
+}

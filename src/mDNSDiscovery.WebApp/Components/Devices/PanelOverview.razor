@@ -1,0 +1,107 @@
+@inject IJSRuntime JS
+@inject DeviceSession Session
+
+@{
+    var info = Session.GetExtendedInfo(Device);
+    var hiddenNames = Device.RawNames.Where(n => n.Length > 0 && n != Device.Name).ToList();
+}
+
+<dl class="facts">
+    <dt>Address</dt>
+    <dd>
+        <span class="mono">@Device.IPAddress</span>
+        <button type="button" class="link-button" @onclick="CopyAsync">Copy</button>
+        <span role="status">@_copyResult</span>
+    </dd>
+    @if (Device.Vendor.Length > 0)
+    {
+        <dt>Vendor</dt>
+        <dd>@Device.Vendor</dd>
+    }
+    <dt>Type</dt>
+    <dd>@Device.DeviceType</dd>
+    <dt>Services</dt>
+    <dd>@string.Join(", ", Device.ServiceNames)</dd>
+    <dt>First seen</dt>
+    <dd>@Device.FirstSeen.ToLocalTime().ToString("g")</dd>
+    <dt>Last seen</dt>
+    <dd>@Device.LastSeen.ToLocalTime().ToString("HH:mm:ss")</dd>
+    <dt>Reachable</dt>
+    <dd>
+        @if (info?.NetworkInfo is not { } network)
+        {
+            <span class="muted">Not checked yet</span>
+        }
+        else if (network.IsReachable)
+        {
+            <span class="tag tag-ok">Yes</span> <span class="mono">@network.RoundtripTime ms</span>
+        }
+        else
+        {
+            <span class="tag tag-bad">No answer</span>
+        }
+    </dd>
+    <dt>Open ports</dt>
+    <dd>
+        @if (info is null)
+        {
+            <span class="muted">Not checked yet</span>
+        }
+        else if (info.OpenPorts.Count == 0)
+        {
+            <span>None found</span>
+        }
+        else
+        {
+            <span class="mono">@string.Join(", ", info.OpenPorts)</span>
+        }
+    </dd>
+    @if (hiddenNames.Count > 0)
+    {
+        <dt>Also named</dt>
+        <dd>
+            @foreach (var name in hiddenNames)
+            {
+                <div class="mono">@name</div>
+            }
+        </dd>
+    }
+</dl>
+
+<div class="actions">
+    <QueryButton Device="Device" />
+    <FluentAnchorButton Href="@DeviceSelection.WebAddress(Device)" Target="LinkTarget.Blank">Open in browser</FluentAnchorButton>
+</div>
+@if (Session.QueryError(Device) is { } error)
+{
+    <p class="note note-warn" role="alert">The query failed: @error</p>
+}
+
+@code {
+    private string _copyResult = "";
+
+    [Parameter, EditorRequired]
+    public InventoryDevice Device { get; set; } = default!;
+
+    private async Task CopyAsync()
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("navigator.clipboard.writeText", Device.IPAddress);
+            _copyResult = "Copied";
+        }
+        catch (JSDisconnectedException)
+        {
+            return;
+        }
+        catch (JSException)
+        {
+            // Clipboard access is denied without permission, and unavailable over plain HTTP.
+            _copyResult = "Copy failed";
+        }
+
+        StateHasChanged();
+        await Task.Delay(2000);
+        _copyResult = "";
+    }
+}

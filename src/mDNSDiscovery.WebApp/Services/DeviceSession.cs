@@ -16,6 +16,10 @@ public sealed class DeviceSession(
     private readonly HashSet<string> _querying = [];
     private readonly Dictionary<string, string> _queryErrors = [];
 
+    /// <summary>How the panel was left, so it looks the same for the next device and page.</summary>
+    public string PanelTab { get; set; } = "overview";
+    public bool PanelIsWide { get; set; }
+
     /// <summary>Raised when a run or query starts or finishes. May arrive on any thread.</summary>
     public event Action? Changed;
 
