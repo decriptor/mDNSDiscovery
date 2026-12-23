@@ -77,8 +77,9 @@ public sealed class InventoryBuilderTests
         var first = FinishStartup(builder).AddSeconds(32);
         var before = builder.Build([Printer(first)], first).Find(Ip)!;
 
-        builder.Build([], first.AddMinutes(6));
-        var back = first.AddMinutes(7);
+        var back = first.AddSeconds(32);
+        builder.Build([], back);
+        back = back.AddSeconds(32);
         var after = builder.Build([Printer(back)], back).Find(Ip)!;
 
         Assert.IsTrue(after.IsNew);
@@ -147,6 +148,24 @@ public sealed class InventoryBuilderTests
         Assert.IsEmpty(device.Services);
         Assert.AreEqual(DeviceCategory.Other, device.Category);
         Assert.IsEmpty(device.ToDeviceInfo().Endpoints);
+    }
+
+    [TestMethod]
+    public void DevicesFoundRightAfterAStall_AreNotNew()
+    {
+        var builder = new InventoryBuilder();
+        DeviceInfo[] none = [];
+        DeviceInfo[] one = [Records.Record("Printer", Ip, ("_ipp._tcp", 631, null))];
+        for (var scan = 0; scan < 4; scan++)
+        {
+            builder.Build(none, Start.AddSeconds(32 * scan));
+        }
+
+        var wokeAt = Start.AddHours(8);
+        builder.Build(none, wokeAt);
+        Assert.IsFalse(builder.Build(one, wokeAt.AddSeconds(32)).Find(Ip)!.IsNew);
+        builder.Build(none, wokeAt.AddSeconds(64));
+        Assert.IsTrue(builder.Build(one, wokeAt.AddSeconds(96)).Find(Ip)!.IsNew);
     }
 
     [TestMethod]

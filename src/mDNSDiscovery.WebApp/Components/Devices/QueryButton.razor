@@ -1,6 +1,6 @@
 @inject DeviceSession Session
 
-<FluentButton Appearance="@(Done ? ButtonAppearance.Default : ButtonAppearance.Primary)" Loading="Session.IsQuerying(Device)"
+<FluentButton Appearance="@(Done ? ButtonAppearance.Default : ButtonAppearance.Primary)" aria-disabled="@(Session.IsQuerying(Device) ? "true" : "false")"
               OnClick="() => Session.QueryAsync(Device)">
     @(Session.IsQuerying(Device) ? "Querying…" : Done ? "Query again" : "Query device")
 </FluentButton>

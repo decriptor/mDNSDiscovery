@@ -11,7 +11,7 @@
 
 <PageTitle>Network map · mDNS Discovery</PageTitle>
 
-<DeviceWorkspace Inventory="Inventory" SelectedIp="@SelectedIp">
+<DeviceWorkspace Inventory="Inventory" SelectedIp="@SelectedIp" KeepScrollOnClose="true">
     <header class="list-header">
         <div class="list-title">
             <h1>Network map</h1>
@@ -75,6 +75,7 @@
     private IJSObjectReference? _map;
     private bool _groupBySubnet = true;
     private string? _drawnSelection;
+    private bool _disposed;
 
     [SupplyParameterFromQuery(Name = "device")]
     private string? SelectedIp { get; set; }
@@ -91,10 +92,24 @@
             {
                 _self = DotNetObjectReference.Create(this);
                 _module = await JS.InvokeAsync<IJSObjectReference>("import", "./js/network-map.js");
-                _map = await _module.InvokeAsync<IJSObjectReference>("create", _canvas, _tooltip, _self);
+                if (!_disposed)
+                {
+                    _map = await _module.InvokeAsync<IJSObjectReference>("create", _canvas, _tooltip, _self);
+                }
             }
             catch (JSDisconnectedException)
             {
+                return;
+            }
+            catch (JSException) when (_disposed)
+            {
+                // The canvas was removed while the script was starting.
+            }
+
+            if (_disposed)
+            {
+                // Someone left before the map was ready, so DisposeAsync could not clean this up.
+                await ReleaseMapAsync();
                 return;
             }
 
@@ -161,8 +176,16 @@
     {
         // Blazor calls only this one when a component has both.
         Dispose();
+        _disposed = true;
+        await ReleaseMapAsync();
+    }
+
+    private async Task ReleaseMapAsync()
+    {
         await CallMapAsync("dispose");
-        foreach (var reference in new[] { _map, _module })
+        var references = new[] { _map, _module };
+        (_map, _module) = (null, null);
+        foreach (var reference in references)
         {
             try
             {

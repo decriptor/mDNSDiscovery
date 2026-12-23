@@ -11,15 +11,28 @@ public sealed class InventoryBuilder
     public static readonly TimeSpan NewFor = TimeSpan.FromMinutes(5);
     public static readonly TimeSpan QuietAfter = TimeSpan.FromSeconds(90);
 
+    /// <summary>With no scan for this long, scanning has broken down or this machine was asleep.</summary>
+    public static readonly TimeSpan StalledAfter = TimeSpan.FromMinutes(2);
+
     /// <summary>One scan often misses devices, so arrivals only count once the first few are done.</summary>
-    private const int StartupScans = 3;
+    private const int SettlingScans = 3;
 
     private Dictionary<string, (DateTime FirstSeen, bool Arrived)> _tracked = [];
     private int _scanCount;
+    private int _settling;
+    private DateTime _previousScan;
 
     public NetworkInventory Build(IEnumerable<DeviceInfo> records, DateTime scannedAt)
     {
         _scanCount++;
+        if (scannedAt - _previousScan > StalledAfter)
+        {
+            _settling = SettlingScans;
+        }
+
+        _previousScan = scannedAt;
+        var isSettling = _settling > 0;
+        _settling = Math.Max(0, _settling - 1);
         var tracked = new Dictionary<string, (DateTime FirstSeen, bool Arrived)>();
         var devices = new List<InventoryDevice>();
 
@@ -29,7 +42,7 @@ public sealed class InventoryBuilder
         {
             if (!_tracked.TryGetValue(group.Key, out var seen))
             {
-                seen = (scannedAt, Arrived: _scanCount > StartupScans);
+                seen = (scannedAt, Arrived: !isSettling);
             }
 
             tracked[group.Key] = seen;

@@ -8,22 +8,20 @@
 <div class="tools">
     @foreach (var tool in DiagnosticTool.All)
     {
-        <button type="button" class="tool" disabled="@IsRunning(tool)" @onclick="() => Session.RunToolAsync(Device, tool)">
+        <button type="button" class="tool" aria-disabled="@Busy(tool)" @onclick="() => Session.RunToolAsync(Device, tool)">
             <strong>@tool.Label</strong>
             <span>@tool.Description</span>
         </button>
     }
     @if (mac is not null)
     {
-        <button type="button" class="tool" disabled="@IsRunning(DiagnosticTool.WakeOnLan)"
+        <button type="button" class="tool" aria-disabled="@Busy(DiagnosticTool.WakeOnLan)"
                 @onclick="() => Session.RunToolAsync(Device, DiagnosticTool.WakeOnLan, mac)">
             <strong>@DiagnosticTool.WakeOnLan.Label</strong>
             <span>@DiagnosticTool.WakeOnLan.Description</span>
         </button>
     }
 </div>
-
-<span class="visually-hidden" role="status">@(runs.FirstOrDefault(r => !r.IsRunning) is { } done ? $"{done.Tool.Label} finished" : "")</span>
 
 @if (runs.Count == 0)
 {
@@ -53,5 +51,7 @@
     [Parameter, EditorRequired]
     public InventoryDevice Device { get; set; } = default!;
 
-    private bool IsRunning(DiagnosticTool tool) => Session.Runs(Device).Any(r => r.IsRunning && r.Tool.Id == tool.Id);
+    // Not "disabled", which would drop keyboard focus from the button just pressed. The session ignores repeats.
+    private string Busy(DiagnosticTool tool)
+        => Session.Runs(Device).Any(r => r.IsRunning && r.Tool.Id == tool.Id) ? "true" : "false";
 }

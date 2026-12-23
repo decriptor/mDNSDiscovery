@@ -40,10 +40,16 @@
                                 <code>@key</code>
                                 @if (description is not null)
                                 {
-                                    <small title="@description.Description">@description.Name</small>
+                                    <small>@description.Name</small>
                                 }
                             </td>
-                            <td>@value</td>
+                            <td>
+                                @value
+                                @if (description is not null)
+                                {
+                                    <small>@description.Description</small>
+                                }
+                            </td>
                         </tr>
                     }
                 </tbody>

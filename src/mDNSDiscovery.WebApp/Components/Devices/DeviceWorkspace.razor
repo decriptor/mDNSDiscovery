@@ -31,7 +31,7 @@
             else
             {
                 <div class="empty">
-                    <h2 id="panel-title" class="empty-title">@SelectedIp</h2>
+                    <h2 id="panel-title" class="empty-title" tabindex="-1" @ref="_missingHeading">@SelectedIp</h2>
                     <p>@(Inventory.ScanCount == 0 ? "Still scanning. It will appear here if it answers." : "Not on the network right now.")</p>
                 </div>
             }
@@ -41,6 +41,7 @@
 
 @code {
     private DevicePanel? _panel;
+    private ElementReference _missingHeading;
     private InventoryDevice? _device;
     private bool _isGone;
     private string? _previousIp;
@@ -54,6 +55,13 @@
 
     [Parameter]
     public string? SelectedIp { get; set; }
+
+    /// <summary>
+    /// Whether to stay put when focus returns to the device's row. The map needs this: its rows are
+    /// below the canvas that the device was probably chosen on.
+    /// </summary>
+    [Parameter]
+    public bool KeepScrollOnClose { get; set; }
 
     [Parameter]
     public RenderFragment? ChildContent { get; set; }
@@ -87,24 +95,30 @@
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        // Each request is for this render only. A later one may show something else.
         _hasRendered = true;
+        var (focusPanel, focusRow) = (_focusPanel, _focusRow);
+        (_focusPanel, _focusRow) = (false, null);
         try
         {
-            if (_focusPanel && _panel is not null)
+            if (focusPanel)
             {
-                _focusPanel = false;
-                await _panel.FocusAsync();
+                // Blazor leaves _panel set after removing it, so go by what is being shown.
+                await (_device is not null && _panel is not null ? _panel.FocusAsync() : _missingHeading.FocusAsync());
             }
-            else if (_focusRow is { } row)
+            else if (focusRow is not null)
             {
-                _focusRow = null;
                 _module ??= await JS.InvokeAsync<IJSObjectReference>("import", "./js/focus.js");
-                await _module.InvokeVoidAsync("focusById", row);
+                await _module.InvokeVoidAsync("focusById", focusRow, KeepScrollOnClose);
             }
         }
         catch (JSDisconnectedException)
         {
             // The page is closing.
+        }
+        catch (JSException)
+        {
+            // The element went away before the browser got here. Losing focus is no reason to lose the page.
         }
     }
 

@@ -4,7 +4,7 @@
 <span class="tile cat-@Device.Category.CssName()" aria-hidden="true">
     @if (IconService.GetCachedIcon(Device) is { } image)
     {
-        <img src="@image.GetDataUri()" alt="" />
+        <img src="@image" alt="" />
     }
     else
     {

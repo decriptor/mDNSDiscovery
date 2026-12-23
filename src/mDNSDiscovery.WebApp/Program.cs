@@ -1,3 +1,4 @@
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using System.Net.Security;
 using mDNSDiscovery.WebApp;
 using mDNSDiscovery.WebApp.Components;
@@ -28,27 +29,33 @@ builder.Services.AddHttpClient("ShortTimeout")
 // Add HttpClient that accepts self-signed certificates for local network devices only
 // SECURITY: Only bypasses certificate validation for .local mDNS domains
 builder.Services.AddHttpClient("InsecureClient")
-    .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler
-    {
-        ServerCertificateCustomValidationCallback = (request, cert, chain, errors) =>
-        {
-            // Only allow certificate bypass for local network (.local domains)
-            // This is necessary for local IoT devices that use self-signed certificates
-            if (request.RequestUri?.Host.EndsWith(".local", StringComparison.OrdinalIgnoreCase) == true ||
-                request.RequestUri?.Host.StartsWith("192.168.", StringComparison.Ordinal) == true ||
-                request.RequestUri?.Host.StartsWith("10.", StringComparison.Ordinal) == true ||
-                (request.RequestUri?.Host.StartsWith("172.", StringComparison.Ordinal) == true &&
-                 int.TryParse(request.RequestUri.Host.Split('.')[1], out int second) &&
-                 second >= 16 && second <= 31))
-            {
-                // Accept self-signed certificates for local network devices
-                return true;
-            }
+    .ConfigurePrimaryHttpMessageHandler(() => LocalDeviceHandler(followRedirects: true));
+builder.Services.AddHttpClient(DeviceIconService.HttpClientName)
+    .ConfigurePrimaryHttpMessageHandler(() => LocalDeviceHandler(followRedirects: false));
+builder.Services.TryAddSingleton(TimeProvider.System);
 
-            // For all other hosts, require valid certificates
-            return errors == SslPolicyErrors.None;
+static HttpClientHandler LocalDeviceHandler(bool followRedirects) => new()
+{
+    AllowAutoRedirect = followRedirects,
+    ServerCertificateCustomValidationCallback = (request, cert, chain, errors) =>
+    {
+        // Only allow certificate bypass for local network (.local domains)
+        // This is necessary for local IoT devices that use self-signed certificates
+        if (request.RequestUri?.Host.EndsWith(".local", StringComparison.OrdinalIgnoreCase) == true ||
+            request.RequestUri?.Host.StartsWith("192.168.", StringComparison.Ordinal) == true ||
+            request.RequestUri?.Host.StartsWith("10.", StringComparison.Ordinal) == true ||
+            (request.RequestUri?.Host.StartsWith("172.", StringComparison.Ordinal) == true &&
+             int.TryParse(request.RequestUri.Host.Split('.')[1], out int second) &&
+             second >= 16 && second <= 31))
+        {
+            // Accept self-signed certificates for local network devices
+            return true;
         }
-    });
+
+        // For all other hosts, require valid certificates
+        return errors == SslPolicyErrors.None;
+    },
+};
 
 // Register device parsers
 builder.Services.AddSingleton<IDeviceParser, AirPlayParser>();

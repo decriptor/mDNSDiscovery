@@ -23,6 +23,9 @@ public sealed class DeviceSession(
     /// <summary>Raised when a run or query starts or finishes. May arrive on any thread.</summary>
     public event Action? Changed;
 
+    /// <summary>Raised with what finished, for announcing it. Arrives before <see cref="Changed"/>.</summary>
+    public event Action<InventoryDevice, string>? Finished;
+
     /// <summary>The device's tool runs, newest first.</summary>
     public IReadOnlyList<ToolRun> Runs(InventoryDevice device) => _runs.GetValueOrDefault(device.CacheKey) ?? [];
 
@@ -60,6 +63,7 @@ public sealed class DeviceSession(
             run.Result = new DiagnosticResult { Command = tool.Label, Output = $"Could not run: {ex.Message}" };
         }
 
+        Finished?.Invoke(device, tool.Label);
         Changed?.Invoke();
     }
 
@@ -76,6 +80,7 @@ public sealed class DeviceSession(
         try
         {
             cache.Set(device.CacheKey, await queryService.QueryDeviceAsync(device.ToDeviceInfo()));
+            Finished?.Invoke(device, "Query");
         }
         catch (Exception ex)
         {

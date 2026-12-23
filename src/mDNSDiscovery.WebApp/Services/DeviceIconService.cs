@@ -1,180 +1,95 @@
 using System.Collections.Concurrent;
-
+using System.Net;
 using mDNSDiscovery.WebApp.Services.Inventory;
 
 namespace mDNSDiscovery.WebApp.Services;
 
-public class DeviceIconService
+/// <summary>
+/// Fetches the pictures some devices advertise in their "ic" TXT value. This happens without anyone
+/// asking, so it is strict: images only, a size limit, no redirects, and never this machine.
+/// </summary>
+public sealed class DeviceIconService(IHttpClientFactory httpClientFactory, ILogger<DeviceIconService> logger, TimeProvider clock)
 {
-    private readonly IHttpClientFactory _httpClientFactory;
-    private readonly ILogger<DeviceIconService> _logger;
-    private readonly ConcurrentDictionary<string, CachedIcon> _iconCache = new();
-    private readonly TimeSpan _cacheExpiration = TimeSpan.FromHours(24);
+    /// <summary>The HTTP client to use, which must not follow redirects.</summary>
+    public const string HttpClientName = "DeviceIcon";
 
-    public DeviceIconService(IHttpClientFactory httpClientFactory, ILogger<DeviceIconService> logger)
+    public const int MaxBytes = 256 * 1024;
+
+    private const int ChromecastPort = 8009;
+    private static readonly TimeSpan KeepFor = TimeSpan.FromHours(24);
+    private static readonly TimeSpan RetryAfter = TimeSpan.FromMinutes(5);
+
+    /// <summary>Keyed by <see cref="InventoryDevice.CacheKey"/>. A null URI is a failure, kept until it is worth retrying.</summary>
+    private readonly ConcurrentDictionary<string, (string? DataUri, DateTimeOffset Expires)> _icons = new();
+
+    /// <summary>The icon as a data URI, if it has already been fetched. Never contacts the device.</summary>
+    public string? GetCachedIcon(InventoryDevice device)
+        => _icons.TryGetValue(device.CacheKey, out var icon) ? icon.DataUri : null;
+
+    /// <summary>Whether the device advertises an icon that has not been tried recently.</summary>
+    public bool ShouldFetch(InventoryDevice device)
+        => Source(device) is not null
+            && !(_icons.TryGetValue(device.CacheKey, out var icon) && icon.Expires > clock.GetUtcNow());
+
+    /// <summary>Fetches the icon from the device. Returns whether there is now one to show.</summary>
+    public async Task<bool> FetchAsync(InventoryDevice device)
     {
-        _httpClientFactory = httpClientFactory;
-        _logger = logger;
+        if (Source(device) is not { } source)
+        {
+            return false;
+        }
+
+        foreach (var (key, icon) in _icons)
+        {
+            if (icon.Expires <= clock.GetUtcNow())
+            {
+                _icons.TryRemove(key, out _);
+            }
+        }
+
+        // Chromecasts serve it over HTTPS with their own certificate; other devices use HTTP.
+        var dataUri = await DownloadAsync(DeviceUrl.For(device.IPAddress, source.Port, source.Path, secure: true))
+            ?? await DownloadAsync(DeviceUrl.For(device.IPAddress, source.Port, source.Path));
+        _icons[device.CacheKey] = (dataUri, clock.GetUtcNow() + (dataUri is null ? RetryAfter : KeepFor));
+        return dataUri is not null;
     }
 
-    /// <summary>
-    /// The icon if it has already been fetched. Never contacts the device.
-    /// </summary>
-    public DeviceIconData? GetCachedIcon(InventoryDevice device)
-        => IconSource(device) is { } source
-            && source.Properties.TryGetValue("ic", out var iconPath)
-            && _iconCache.TryGetValue($"{device.IPAddress}:{iconPath}", out var cached)
-                ? cached.Data
-                : null;
-
-    /// <summary>Fetches the icon a device advertises, if any, from the device.</summary>
-    public Task<DeviceIconData?> GetDeviceIconAsync(InventoryDevice device)
-        => IconSource(device) is { } source ? GetDeviceIconAsync(source) : Task.FromResult<DeviceIconData?>(null);
-
-    /// <summary>The advertised path ("ic") can be on any of the device's services.</summary>
-    private static DeviceInfo? IconSource(InventoryDevice device)
-        => device.Services.FirstOrDefault(s => s.Properties.ContainsKey("ic")) is { } service
-            ? new DeviceInfo
-            {
-                Name = device.Name,
-                IPAddress = device.IPAddress,
-                Port = service.Port,
-                Properties = new(service.Properties),
-            }
-            : null;
-
-    public async Task<DeviceIconData?> GetDeviceIconAsync(DeviceInfo device)
+    private static (int Port, string Path)? Source(InventoryDevice device)
     {
-        // Check if device has an "ic" property
-        if (!device.Properties.TryGetValue("ic", out var iconPath))
+        if (!IPAddress.TryParse(device.IPAddress, out var ip) || IPAddress.IsLoopback(ip))
         {
             return null;
         }
 
-        // Create cache key
-        var cacheKey = $"{device.IPAddress}:{iconPath}";
+        var service = device.Services.FirstOrDefault(s => !string.IsNullOrEmpty(s.Properties.GetValueOrDefault("ic")));
+        return service is null
+            ? null
+            : (service.Port is > 0 and <= 65535 ? service.Port : ChromecastPort, service.Properties["ic"]);
+    }
 
-        // Check cache
-        if (_iconCache.TryGetValue(cacheKey, out var cachedIcon))
-        {
-            if (DateTime.UtcNow - cachedIcon.FetchedAt < _cacheExpiration)
-            {
-                return cachedIcon.Data;
-            }
-            // Remove expired entry
-            _iconCache.TryRemove(cacheKey, out _);
-        }
-
-        // Fetch icon
-        string? usedUrl = null;
+    private async Task<string?> DownloadAsync(string url)
+    {
         try
         {
-            // Try HTTPS first (Chromecast/Google devices use HTTPS with self-signed certs)
-            var httpsUrl = BuildIconUrl(device.IPAddress, device.Port, iconPath, useHttps: true);
-            usedUrl = httpsUrl;
-            _logger.LogDebug("Fetching device icon from {Url} for device {DeviceName}", httpsUrl, device.Name);
+            using var client = httpClientFactory.CreateClient(HttpClientName);
+            client.Timeout = TimeSpan.FromSeconds(1);
+            client.MaxResponseContentBufferSize = MaxBytes;
 
-            var httpClient = _httpClientFactory.CreateClient("InsecureClient");
-            httpClient.Timeout = TimeSpan.FromSeconds(1);
-
-            var response = await httpClient.GetAsync(httpsUrl);
-            _logger.LogDebug("Icon fetch response: {StatusCode} from {Url}", response.StatusCode, httpsUrl);
-
-            // If HTTPS fails with empty response or error, try HTTP
-            if (!response.IsSuccessStatusCode || response.Content.Headers.ContentLength == 0)
+            using var response = await client.GetAsync(url);
+            var type = response.Content.Headers.ContentType?.MediaType ?? "image/png";
+            var bytes = await response.Content.ReadAsByteArrayAsync();
+            if (response.IsSuccessStatusCode && bytes.Length > 0 && type.StartsWith("image/", StringComparison.OrdinalIgnoreCase))
             {
-                var httpUrl = BuildIconUrl(device.IPAddress, device.Port, iconPath, useHttps: false);
-                usedUrl = httpUrl;
-                _logger.LogDebug("HTTPS failed, trying HTTP: {Url}", httpUrl);
-                response = await httpClient.GetAsync(httpUrl);
-                _logger.LogDebug("HTTP response: {StatusCode} from {Url}", response.StatusCode, httpUrl);
+                return $"data:{type};base64,{Convert.ToBase64String(bytes)}";
             }
 
-            if (response.IsSuccessStatusCode)
-            {
-                var imageBytes = await response.Content.ReadAsByteArrayAsync();
-
-                if (imageBytes.Length == 0)
-                {
-                    _logger.LogWarning("Empty icon response from {Url}", usedUrl);
-                    _iconCache[cacheKey] = new CachedIcon { Data = null, FetchedAt = DateTime.UtcNow };
-                    return null;
-                }
-
-                var contentType = response.Content.Headers.ContentType?.MediaType ?? "image/png";
-
-                var iconData = new DeviceIconData
-                {
-                    Data = imageBytes,
-                    ContentType = contentType,
-                    Base64 = Convert.ToBase64String(imageBytes)
-                };
-
-                _logger.LogInformation("Successfully fetched icon for {DeviceName} from {Url} ({Size} bytes)",
-                    device.Name, usedUrl, imageBytes.Length);
-
-                // Cache the result
-                _iconCache[cacheKey] = new CachedIcon
-                {
-                    Data = iconData,
-                    FetchedAt = DateTime.UtcNow
-                };
-
-                return iconData;
-            }
-            else
-            {
-                _logger.LogWarning("Failed to fetch icon from {Url}: {StatusCode}", usedUrl, response.StatusCode);
-            }
+            logger.LogDebug("No icon at {Url}: {Status}, {Type}, {Length} bytes", url, response.StatusCode, type, bytes.Length);
         }
         catch (Exception ex)
         {
-            _logger.LogWarning(ex, "Error fetching icon from {IpAddress}:{Port}{Path} for device {DeviceName}",
-                device.IPAddress, device.Port, iconPath, device.Name);
-
-            // Cache the failure to avoid repeated attempts
-            _iconCache[cacheKey] = new CachedIcon
-            {
-                Data = null,
-                FetchedAt = DateTime.UtcNow
-            };
-            return null;
+            logger.LogDebug(ex, "Could not fetch an icon from {Url}", url);
         }
-
-        // Cache failure
-        _iconCache[cacheKey] = new CachedIcon
-        {
-            Data = null,
-            FetchedAt = DateTime.UtcNow
-        };
 
         return null;
     }
-
-    private static string BuildIconUrl(string ipAddress, int port, string iconPath, bool useHttps = true)
-    {
-        // Use the device's advertised port
-        // If port is 0 or invalid, try common ports
-        if (port <= 0 || port > 65535)
-        {
-            port = 8009; // Common Chromecast port
-        }
-
-        return DeviceUrl.For(ipAddress, port, iconPath, useHttps);
-    }
-
-    private class CachedIcon
-    {
-        public required DeviceIconData? Data { get; init; }
-        public DateTime FetchedAt { get; init; }
-    }
-}
-
-public class DeviceIconData
-{
-    public required byte[] Data { get; init; }
-    public required string ContentType { get; init; }
-    public required string Base64 { get; init; }
-
-    public string GetDataUri() => $"data:{ContentType};base64,{Base64}";
 }

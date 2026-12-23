@@ -270,8 +270,8 @@ h1:focus { outline: none; }
 .tools { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; margin: 16px 0; }
 .tool { display: grid; gap: 2px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: transparent; color: var(--ink); font: 14px/1.4 var(--font); text-align: left; cursor: pointer; }
 .tool span { color: var(--ink-3); font-size: 12px; }
-.tool:hover:enabled { border-color: var(--brand); }
-.tool:disabled { opacity: .6; cursor: progress; }
+.tool:hover { border-color: var(--brand); }
+.tool[aria-disabled="true"] { opacity: .6; cursor: progress; }
 
 .run { margin-top: 14px; }
 .panel pre { max-height: 420px; margin: 6px 0 0; padding: 12px; overflow: auto; border-radius: 8px; background: var(--canvas); color: var(--ink); line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }

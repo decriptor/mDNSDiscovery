@@ -14,8 +14,9 @@ public abstract class InventoryComponentBase : ComponentBase, IDisposable
 
     protected override void OnInitialized()
     {
-        Inventory = Discovery.Inventory;
+        // Subscribe first, so a scan that finishes in between is not missed.
         Discovery.DevicesChanged += OnDevicesChanged;
+        Inventory = Discovery.Inventory;
     }
 
     /// <summary>Runs on this circuit after <see cref="Inventory"/> has been replaced, before rendering.</summary>

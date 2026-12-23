@@ -18,6 +18,8 @@ else if (Device.IsQuiet)
     <p class="note">Quiet: last heard @DeviceRow.Ago(ScannedAt - Device.LastSeen).</p>
 }
 
+<span class="visually-hidden" role="status">@_announcement</span>
+
 <FluentTabs Class="panel-tabs" @bind-ActiveTabId="Session.PanelTab">
     <FluentTab Id="overview" Header="Overview">
         <PanelOverview Device="Device" />
@@ -32,6 +34,8 @@ else if (Device.IsQuiet)
 
 @code {
     private ElementReference _heading;
+    private string _announcement = "";
+    private string? _announcedFor;
 
     [Parameter, EditorRequired]
     public InventoryDevice Device { get; set; } = default!;
@@ -44,9 +48,35 @@ else if (Device.IsQuiet)
 
     public ValueTask FocusAsync() => _heading.FocusAsync();
 
-    protected override void OnInitialized() => Session.Changed += OnSessionChanged;
+    protected override void OnInitialized()
+    {
+        Session.Changed += OnSessionChanged;
+        Session.Finished += OnFinished;
+    }
+
+    protected override void OnParametersSet()
+    {
+        if (_announcedFor != Device.CacheKey)
+        {
+            _announcedFor = Device.CacheKey;
+            _announcement = "";
+        }
+    }
+
+    // The time makes each text different: repeating the same one is not announced.
+    private void OnFinished(InventoryDevice device, string what) => _ = InvokeAsync(() =>
+    {
+        if (device.CacheKey == Device.CacheKey)
+        {
+            _announcement = $"{what} finished at {DateTime.Now:HH:mm:ss}";
+        }
+    });
 
     private void OnSessionChanged() => _ = InvokeAsync(StateHasChanged);
 
-    public void Dispose() => Session.Changed -= OnSessionChanged;
+    public void Dispose()
+    {
+        Session.Changed -= OnSessionChanged;
+        Session.Finished -= OnFinished;
+    }
 }

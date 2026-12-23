@@ -116,7 +116,6 @@ else if (shown == 0)
         (DeviceSort.Type, "Type"),
     ];
 
-    private readonly HashSet<string> _iconsRequested = [];
     private DeviceFilter _filter = new();
     private bool _showOptions;
     private bool _loadingIcons;
@@ -157,14 +156,11 @@ else if (shown == 0)
             return;
         }
 
-        // Fetch the icons devices advertise, one at a time, once for each stay on the network.
+        // One at a time. The service remembers failures for a while, so this can look again after every scan.
         _loadingIcons = true;
-        while (Inventory.Devices.FirstOrDefault(d => !_iconsRequested.Contains(d.CacheKey)) is { } device && !_disposed)
+        while (!_disposed && Inventory.Devices.FirstOrDefault(IconService.ShouldFetch) is { } device)
         {
-            _iconsRequested.Add(device.CacheKey);
-            if (IconService.GetCachedIcon(device) is null
-                && await IconService.GetDeviceIconAsync(device) is not null
-                && !_disposed)
+            if (await IconService.FetchAsync(device) && !_disposed)
             {
                 StateHasChanged();
             }

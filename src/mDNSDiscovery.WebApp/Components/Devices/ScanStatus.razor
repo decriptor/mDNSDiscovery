@@ -9,8 +9,6 @@
 @code {
     private enum State { Live, Scanning, Stalled }
 
-    private static readonly TimeSpan StalledAfter = TimeSpan.FromMinutes(2);
-
     private Timer? _timer;
     private State _state;
 
@@ -48,7 +46,7 @@
     {
         var inventory = Discovery.Inventory;
         var lastGood = inventory.ScanCount == 0 ? Discovery.StartedAt : inventory.ScannedAt;
-        return DateTime.UtcNow - lastGood > StalledAfter ? State.Stalled
+        return DateTime.UtcNow - lastGood > InventoryBuilder.StalledAfter ? State.Stalled
             : Discovery.IsScanning || inventory.ScanCount == 0 ? State.Scanning
             : State.Live;
     }
