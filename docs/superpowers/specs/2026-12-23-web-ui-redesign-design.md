@@ -134,7 +134,7 @@ A device is still identified by IP address, as now. A device whose address chang
 | 9 | Other | everything else |
 
 Rule 0 exists because a Mac and an Apple TV can advertise the same services; only the model tells them apart. If a
-device reports both kinds of model, rule 0 is skipped. Every rule looks at all endpoints, and record order never
+device reports both kinds of model, rule 0 is skipped. `MacSamba` does not count: it is Samba's default, not a Mac. Every rule looks at all endpoints, and record order never
 matters. A Linux desktop sharing files will be listed under Storage; there is no reliable signal to separate it from
 a NAS.
 

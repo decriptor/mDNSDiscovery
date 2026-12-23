@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using mDNSDiscovery.Core;
+using mDNSDiscovery.WebApp.Services.Inventory;
 
 namespace mDNSDiscovery.WebApp.Services;
 
@@ -23,6 +24,10 @@ public class MdnsDiscoveryService : BackgroundService
     // so it needs volatile semantics rather than a plain bool to guarantee cross-thread visibility.
     private volatile bool _isScanning;
 
+    // Only the scan loop touches the builder. Everyone else reads the immutable snapshot it publishes.
+    private readonly InventoryBuilder _inventoryBuilder = new();
+    private volatile NetworkInventory _inventory = NetworkInventory.Empty;
+
     public MdnsDiscoveryService(MdnsScanner scanner, ILogger<MdnsDiscoveryService> logger)
     {
         _scanner = scanner;
@@ -40,6 +45,11 @@ public class MdnsDiscoveryService : BackgroundService
     /// </summary>
     public bool IsScanning => _isScanning;
 
+    /// <summary>
+    /// The network as of the last successful scan; <see cref="NetworkInventory.Empty"/> before the first.
+    /// </summary>
+    public NetworkInventory Inventory => _inventory;
+
     public IEnumerable<DeviceInfo> GetDevices() => _devices.Values.OrderBy(d => d.Name);
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -52,6 +62,7 @@ public class MdnsDiscoveryService : BackgroundService
                 await _scanner.ScanIntoAsync(_devices, ServiceCatalog.Default, ScanTime, cancellationToken: stoppingToken);
 
                 MdnsScanner.EvictOlderThan(_devices, DeviceTtl);
+                _inventory = _inventoryBuilder.Build(_devices.Values, DateTime.UtcNow);
                 _isScanning = false;
 
                 DevicesChanged?.Invoke();

@@ -14,6 +14,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\mDNSDiscovery.Core\mDNSDiscovery.Core.csproj" />
     <ProjectReference Include="..\..\src\mDNSDiscovery\mDNSDiscovery.csproj" />
+    <ProjectReference Include="..\..\src\mDNSDiscovery.WebApp\mDNSDiscovery.WebApp.csproj" />
   </ItemGroup>
 
   <ItemGroup>
