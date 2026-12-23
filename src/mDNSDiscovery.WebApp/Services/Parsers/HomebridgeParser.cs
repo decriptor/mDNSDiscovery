@@ -23,7 +23,7 @@ public class HomebridgeInfo
 {
     public bool Available { get; set; }
     public int Port { get; set; }
-    public Dictionary<string, string> Properties { get; set; } = new();
+    public Dictionary<string, string> Properties { get; set; } = [];
     public string? HomebridgeVersion { get; set; }
     public string? BridgeName { get; set; }
     public string? PluginCount { get; set; }

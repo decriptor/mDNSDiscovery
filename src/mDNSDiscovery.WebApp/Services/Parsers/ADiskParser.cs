@@ -23,10 +23,10 @@ public class ADiskParser : DeviceParserBase
 
             if (!adiskEndpoints.Any())
             {
-                adiskEndpoints = new List<ServiceEndpoint>
-                {
+                adiskEndpoints =
+                [
                     CreateFallbackEndpoint(device, "_adisk._tcp.local.", 548)
-                };
+                ];
             }
 
             var primaryEndpoint = adiskEndpoints.First();
@@ -117,12 +117,12 @@ public class ADiskInfo
 {
     public bool Available { get; set; }
     public int Port { get; set; }
-    public Dictionary<string, string> Properties { get; set; } = new();
+    public Dictionary<string, string> Properties { get; set; } = [];
     public string? SystemFlags { get; set; }
-    public List<string> DecodedSystemFlags { get; set; } = new();
+    public List<string> DecodedSystemFlags { get; set; } = [];
     public string? DiskInfo { get; set; }
     public string? VolumeName { get; set; }
     public string? VolumeFlags { get; set; }
-    public List<string> DecodedVolumeFlags { get; set; } = new();
+    public List<string> DecodedVolumeFlags { get; set; } = [];
     public string? WakeMAAddress { get; set; }
 }

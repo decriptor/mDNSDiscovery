@@ -24,10 +24,10 @@ public class MatterParser : DeviceParserBase
 
             if (!matterEndpoints.Any())
             {
-                matterEndpoints = new List<ServiceEndpoint>
-                {
+                matterEndpoints =
+                [
                     CreateFallbackEndpoint(device, "_matter._tcp.local.", 5540)
-                };
+                ];
             }
 
             var primaryEndpoint = matterEndpoints.First();
@@ -196,7 +196,7 @@ public class MatterInfo
 {
     public bool Available { get; set; }
     public int Port { get; set; }
-    public Dictionary<string, string> Properties { get; set; } = new();
+    public Dictionary<string, string> Properties { get; set; } = [];
     public string? Discriminator { get; set; }
     public string? VendorProduct { get; set; }
     public string? VendorId { get; set; }
@@ -208,7 +208,7 @@ public class MatterInfo
     public string? SessionIdleInterval { get; set; }
     public string? SessionActiveInterval { get; set; }
     public string? TransportProtocol { get; set; }
-    public List<string> SupportedTransports { get; set; } = new();
+    public List<string> SupportedTransports { get; set; } = [];
     public string? CommissioningMode { get; set; }
     public string? CommissioningModeDescription { get; set; }
     public string? PairingHint { get; set; }

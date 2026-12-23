@@ -8,6 +8,8 @@ namespace mDNSDiscovery.WebApp.Services;
 /// </summary>
 public class DeviceHttpClient
 {
+    private static readonly JsonSerializerOptions CaseInsensitiveJson = new() { PropertyNameCaseInsensitive = true };
+
     private readonly IHttpClientFactory _httpClientFactory;
     private readonly ILogger<DeviceHttpClient> _logger;
 
@@ -34,10 +36,7 @@ public class DeviceHttpClient
                 return null;
 
             var json = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
-            return JsonSerializer.Deserialize<T>(json, new JsonSerializerOptions
-            {
-                PropertyNameCaseInsensitive = true
-            });
+            return JsonSerializer.Deserialize<T>(json, CaseInsensitiveJson);
         }
         catch (Exception ex)
         {

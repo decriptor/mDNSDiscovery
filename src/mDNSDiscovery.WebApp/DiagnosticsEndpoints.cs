@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace mDNSDiscovery.WebApp;
 
-public static class DiagnosticsEndpoints
+public static partial class DiagnosticsEndpoints
 {
     public static void MapDiagnosticsEndpoints(this IEndpointRouteBuilder app)
     {
@@ -90,6 +90,13 @@ public static class DiagnosticsEndpoints
         });
     }
 
+    // The match timeouts guard against ReDoS from untrusted query strings.
+    [GeneratedRegex(@"^[a-zA-Z0-9][a-zA-Z0-9\-.]{0,251}[a-zA-Z0-9]$", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 100)]
+    private static partial Regex HostnameRegex();
+
+    [GeneratedRegex(@"^([0-9A-Fa-f]{2}[:-]){5}([0-9A-Fa-f]{2})$", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 100)]
+    private static partial Regex MacAddressRegex();
+
     private static bool IsValidIpOrHostname(string input)
     {
         // Check if it's a valid IP address
@@ -103,12 +110,7 @@ public static class DiagnosticsEndpoints
         // With timeout protection against malicious input
         try
         {
-            var hostnameRegex = new Regex(
-                @"^[a-zA-Z0-9][a-zA-Z0-9\-.]{0,251}[a-zA-Z0-9]$",
-                RegexOptions.Compiled | RegexOptions.CultureInvariant,
-                TimeSpan.FromMilliseconds(100)  // Timeout prevents ReDoS attacks
-            );
-            return hostnameRegex.IsMatch(input) && input.Length <= 253;
+            return HostnameRegex().IsMatch(input) && input.Length <= 253;
         }
         catch (RegexMatchTimeoutException)
         {
@@ -123,12 +125,7 @@ public static class DiagnosticsEndpoints
         // With timeout protection
         try
         {
-            var macRegex = new Regex(
-                @"^([0-9A-Fa-f]{2}[:-]){5}([0-9A-Fa-f]{2})$",
-                RegexOptions.Compiled | RegexOptions.CultureInvariant,
-                TimeSpan.FromMilliseconds(100)
-            );
-            return macRegex.IsMatch(mac);
+            return MacAddressRegex().IsMatch(mac);
         }
         catch (RegexMatchTimeoutException)
         {

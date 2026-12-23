@@ -25,10 +25,10 @@ public class CompanionLinkParser : DeviceParserBase
 
             if (!companionEndpoints.Any())
             {
-                companionEndpoints = new List<ServiceEndpoint>
-                {
+                companionEndpoints =
+                [
                     CreateFallbackEndpoint(device, "_companion-link._tcp.local.", 49152)
-                };
+                ];
             }
 
             var primaryEndpoint = companionEndpoints.First();
@@ -180,14 +180,14 @@ public class CompanionLinkInfo
 {
     public bool Available { get; set; }
     public int Port { get; set; }
-    public Dictionary<string, string> Properties { get; set; } = new();
+    public Dictionary<string, string> Properties { get; set; } = [];
     public string? BluetoothAddress { get; set; }
     public string? HomeKitAddress { get; set; }
     public string? HostName { get; set; }
     public string? AppleDeviceId { get; set; }
     public string? ProtocolVersion { get; set; }
     public string? FeatureFlags { get; set; }
-    public List<string> DecodedFeatureFlags { get; set; } = new();
+    public List<string> DecodedFeatureFlags { get; set; } = [];
     public string? ModelIdentifier { get; set; }
     public string? MacAddress { get; set; }
     public string DeviceType { get; set; } = "Apple Device";

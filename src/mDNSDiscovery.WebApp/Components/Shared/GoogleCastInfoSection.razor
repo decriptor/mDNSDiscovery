@@ -129,6 +129,8 @@
         return false;
     }
 
+    private static readonly JsonSerializerOptions IndentedJson = new() { WriteIndented = true };
+
     private static string PrettyPrintJson(string? json)
     {
         if (string.IsNullOrWhiteSpace(json))
@@ -137,10 +139,7 @@
         try
         {
             var jsonElement = JsonSerializer.Deserialize<JsonElement>(json);
-            return JsonSerializer.Serialize(jsonElement, new JsonSerializerOptions
-            {
-                WriteIndented = true
-            });
+            return JsonSerializer.Serialize(jsonElement, IndentedJson);
         }
         catch
         {

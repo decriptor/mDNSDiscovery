@@ -23,10 +23,10 @@ public class NfsParser : DeviceParserBase
 
             if (!nfsEndpoints.Any())
             {
-                nfsEndpoints = new List<ServiceEndpoint>
-                {
+                nfsEndpoints =
+                [
                     CreateFallbackEndpoint(device, "_nfs._tcp.local.", 2049)
-                };
+                ];
             }
 
             var primaryEndpoint = nfsEndpoints.First();
@@ -49,7 +49,7 @@ public class NfsParser : DeviceParserBase
             {
                 info.Protocol = protocol;
                 // Note: Can't use GetTxtListProperty here because we need ToUpperInvariant()
-                info.SupportedProtocols = protocol.Split(',').Select(p => p.Trim().ToUpperInvariant()).ToList();
+                info.SupportedProtocols = [.. protocol.Split(',').Select(p => p.Trim().ToUpperInvariant())];
             }
 
             info.Available = true;
@@ -71,11 +71,11 @@ public class NfsInfo
 {
     public bool Available { get; set; }
     public int Port { get; set; }
-    public Dictionary<string, string> Properties { get; set; } = new();
+    public Dictionary<string, string> Properties { get; set; } = [];
     public string? Path { get; set; }
     public string? NfsVersion { get; set; }
-    public List<string> SupportedVersions { get; set; } = new();
+    public List<string> SupportedVersions { get; set; } = [];
     public string? Protocol { get; set; }
-    public List<string> SupportedProtocols { get; set; } = new();
+    public List<string> SupportedProtocols { get; set; } = [];
     public string? TxtVersion { get; set; }
 }

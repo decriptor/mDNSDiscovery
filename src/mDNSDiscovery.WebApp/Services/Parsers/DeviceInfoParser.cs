@@ -25,10 +25,10 @@ public class DeviceInfoParser : DeviceParserBase
 
             if (!deviceInfoEndpoints.Any())
             {
-                deviceInfoEndpoints = new List<ServiceEndpoint>
-                {
+                deviceInfoEndpoints =
+                [
                     CreateFallbackEndpoint(device, "_device-info._tcp.local.", device.Port)
-                };
+                ];
             }
 
             var primaryEndpoint = deviceInfoEndpoints.First();
@@ -65,7 +65,7 @@ public class GeneralDeviceInfo
 {
     public bool Available { get; set; }
     public int Port { get; set; }
-    public Dictionary<string, string> Properties { get; set; } = new();
+    public Dictionary<string, string> Properties { get; set; } = [];
     public string? Model { get; set; }
     public string? Manufacturer { get; set; }
     public string? SerialNumber { get; set; }
@@ -74,6 +74,6 @@ public class GeneralDeviceInfo
     public string? OSVersion { get; set; }
     public string? DeviceId { get; set; }
     public string? DeviceType { get; set; }
-    public List<string> Features { get; set; } = new();
+    public List<string> Features { get; set; } = [];
     public string? Description { get; set; }
 }

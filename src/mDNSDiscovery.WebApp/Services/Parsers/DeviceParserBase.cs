@@ -87,9 +87,7 @@ public abstract class DeviceParserBase : IDeviceParser
     /// </summary>
     protected static List<ServiceEndpoint> GetEndpointsByServiceType(DeviceInfo device, string serviceTypeFragment)
     {
-        return device.Endpoints
-            .Where(e => e.ServiceType.Contains(serviceTypeFragment, StringComparison.OrdinalIgnoreCase))
-            .ToList();
+        return [.. device.Endpoints.Where(e => e.ServiceType.Contains(serviceTypeFragment, StringComparison.OrdinalIgnoreCase))];
     }
 
     /// <summary>
@@ -229,12 +227,11 @@ public abstract class DeviceParserBase : IDeviceParser
     protected static List<string> GetTxtListProperty(Dictionary<string, string> properties, string key)
     {
         if (!properties.TryGetValue(key, out var value))
-            return new List<string>();
+            return [];
 
-        return value.Split(',')
+        return [.. value.Split(',')
             .Select(s => s.Trim())
-            .Where(s => !string.IsNullOrWhiteSpace(s))
-            .ToList();
+            .Where(s => !string.IsNullOrWhiteSpace(s))];
     }
 
     /// <summary>

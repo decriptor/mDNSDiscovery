@@ -61,7 +61,7 @@ public sealed class MdnsScanner
     {
         var cache = new ConcurrentDictionary<string, DeviceInfo>();
         await ScanIntoAsync(cache, serviceTypes, scanTime, retries, cancellationToken).ConfigureAwait(false);
-        return cache.Values.OrderBy(d => d.Name).ToList();
+        return [.. cache.Values.OrderBy(d => d.Name)];
     }
 
     /// <summary>
@@ -78,7 +78,7 @@ public sealed class MdnsScanner
         int retries = DefaultRetries,
         CancellationToken cancellationToken = default)
     {
-        var protocols = serviceTypes as IReadOnlyList<string> ?? serviceTypes.ToList();
+        var protocols = serviceTypes as IReadOnlyList<string> ?? [.. serviceTypes];
         if (protocols.Count == 0)
         {
             return;

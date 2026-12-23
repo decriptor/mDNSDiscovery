@@ -26,10 +26,10 @@ public class SshParser : DeviceParserBase
 
             if (!sshEndpoints.Any())
             {
-                sshEndpoints = new List<ServiceEndpoint>
-                {
+                sshEndpoints =
+                [
                     CreateFallbackEndpoint(device, "_ssh._tcp.local.", 22)
-                };
+                ];
             }
 
             var primaryEndpoint = sshEndpoints.First();
@@ -76,7 +76,7 @@ public class SshInfo
 {
     public bool Available { get; set; }
     public int Port { get; set; }
-    public Dictionary<string, string> Properties { get; set; } = new();
+    public Dictionary<string, string> Properties { get; set; } = [];
     public string? Username { get; set; }
     public string? DefaultPath { get; set; }
     public string? TxtVersion { get; set; }

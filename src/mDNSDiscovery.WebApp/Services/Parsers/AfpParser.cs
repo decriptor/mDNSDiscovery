@@ -23,10 +23,10 @@ public class AfpParser : DeviceParserBase
 
             if (!afpEndpoints.Any())
             {
-                afpEndpoints = new List<ServiceEndpoint>
-                {
+                afpEndpoints =
+                [
                     CreateFallbackEndpoint(device, "_afpovertcp._tcp.local.", 548)
-                };
+                ];
             }
 
             var primaryEndpoint = afpEndpoints.First();
@@ -94,9 +94,9 @@ public class AfpInfo
 {
     public bool Available { get; set; }
     public int Port { get; set; }
-    public Dictionary<string, string> Properties { get; set; } = new();
+    public Dictionary<string, string> Properties { get; set; } = [];
     public string? SystemCapabilities { get; set; }
-    public List<string> DecodedCapabilities { get; set; } = new();
+    public List<string> DecodedCapabilities { get; set; } = [];
     public string? TxtVersion { get; set; }
     public string? Model { get; set; }
     public string? MachineName { get; set; }

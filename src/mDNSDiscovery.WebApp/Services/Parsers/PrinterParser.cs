@@ -27,10 +27,10 @@ public class PrinterParser : DeviceParserBase
             if (!printerEndpoints.Any())
             {
                 // Fallback to primary device
-                printerEndpoints = new List<ServiceEndpoint>
-                {
+                printerEndpoints =
+                [
                     CreateFallbackEndpoint(device, device.ServiceType, 631)
-                };
+                ];
             }
 
             var primaryEndpoint = printerEndpoints.First();
@@ -82,13 +82,13 @@ public class PrinterInfo
 {
     public bool Available { get; set; }
     public int Port { get; set; }
-    public Dictionary<string, string> Properties { get; set; } = new();
+    public Dictionary<string, string> Properties { get; set; } = [];
     public string? IppEndpoint { get; set; }
     public string? DeviceType { get; set; }
     public string? Product { get; set; }
     public string? Note { get; set; }
     public string? AdminUrl { get; set; }
-    public List<string> SupportedFormats { get; set; } = new();
+    public List<string> SupportedFormats { get; set; } = [];
     public bool SupportsColor { get; set; }
     public bool SupportsDuplex { get; set; }
     public bool SupportsScan { get; set; }

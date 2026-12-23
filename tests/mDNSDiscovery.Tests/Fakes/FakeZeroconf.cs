@@ -27,7 +27,7 @@ public sealed class FakeZeroconfHost : IZeroconfHost
                 Name = serviceType,
                 ServiceName = instanceName,
                 Port = port,
-                Properties = [txt ?? new Dictionary<string, string>()],
+                Properties = [txt ?? []],
             };
         }
 

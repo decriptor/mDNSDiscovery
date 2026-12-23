@@ -23,10 +23,10 @@ public class SpotifyConnectParser : DeviceParserBase
 
             if (!spotifyEndpoints.Any())
             {
-                spotifyEndpoints = new List<ServiceEndpoint>
-                {
+                spotifyEndpoints =
+                [
                     CreateFallbackEndpoint(device, "_spotify-connect._tcp.local.", 57621)
-                };
+                ];
             }
 
             var primaryEndpoint = spotifyEndpoints.First();
@@ -65,7 +65,7 @@ public class SpotifyConnectInfo
 {
     public bool Available { get; set; }
     public int Port { get; set; }
-    public Dictionary<string, string> Properties { get; set; } = new();
+    public Dictionary<string, string> Properties { get; set; } = [];
     public string? CPath { get; set; }
     public string? Version { get; set; }
     public string? Stack { get; set; }

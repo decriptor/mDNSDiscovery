@@ -26,7 +26,7 @@ public class AirPlayParser : DeviceParserBase
 
     public override async Task<object?> QueryDeviceAsync(DeviceInfo device, CancellationToken cancellationToken = default)
     {
-        var info = new AirPlayInfo { Available = false, Endpoints = new List<AirPlayEndpoint>() };
+        var info = new AirPlayInfo { Available = false, Endpoints = [] };
 
         try
         {
@@ -40,10 +40,10 @@ public class AirPlayParser : DeviceParserBase
             if (!airplayEndpoints.Any())
             {
                 // Fallback to primary port
-                airplayEndpoints = new List<ServiceEndpoint>
-                {
+                airplayEndpoints =
+                [
                     CreateFallbackEndpoint(device, "_airplay._tcp.local.", 7000)
-                };
+                ];
             }
 
             // Query each endpoint
@@ -163,7 +163,7 @@ public class AirPlayInfo
 {
     public string? RawData { get; set; }
     public bool Available { get; set; }
-    public List<AirPlayEndpoint> Endpoints { get; set; } = new();
+    public List<AirPlayEndpoint> Endpoints { get; set; } = [];
 }
 
 public class AirPlayEndpoint

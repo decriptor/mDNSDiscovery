@@ -23,10 +23,10 @@ public class DaapParser : DeviceParserBase
 
             if (!daapEndpoints.Any())
             {
-                daapEndpoints = new List<ServiceEndpoint>
-                {
+                daapEndpoints =
+                [
                     CreateFallbackEndpoint(device, "_daap._tcp.local.", 3689)
-                };
+                ];
             }
 
             var primaryEndpoint = daapEndpoints.First();
@@ -92,7 +92,7 @@ public class DaapInfo
 {
     public bool Available { get; set; }
     public int Port { get; set; }
-    public Dictionary<string, string> Properties { get; set; } = new();
+    public Dictionary<string, string> Properties { get; set; } = [];
     public string? MachineName { get; set; }
     public string? TxtVersion { get; set; }
     public string? iTunesShVersion { get; set; }
@@ -101,7 +101,7 @@ public class DaapInfo
     public string? MachineId { get; set; }
     public bool PasswordProtected { get; set; }
     public string? MediaKindsShared { get; set; }
-    public List<string> DecodedMediaKinds { get; set; } = new();
+    public List<string> DecodedMediaKinds { get; set; } = [];
     public int? DatabasesCount { get; set; }
     public int? ItemsCount { get; set; }
     public int? ContainersCount { get; set; }

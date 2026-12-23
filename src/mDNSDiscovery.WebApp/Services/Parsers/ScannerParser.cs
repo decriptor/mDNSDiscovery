@@ -25,10 +25,10 @@ public class ScannerInfo
 {
     public bool Available { get; set; }
     public int Port { get; set; }
-    public Dictionary<string, string> Properties { get; set; } = new();
+    public Dictionary<string, string> Properties { get; set; } = [];
     public string? DeviceType { get; set; }
     public string? AdminUrl { get; set; }
     public string? Note { get; set; }
-    public List<string> SupportedFormats { get; set; } = new();
+    public List<string> SupportedFormats { get; set; } = [];
     public bool DuplexSupported { get; set; }
 }

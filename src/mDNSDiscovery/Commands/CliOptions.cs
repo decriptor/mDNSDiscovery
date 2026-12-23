@@ -123,7 +123,7 @@ public static class CliOptions
             resolved.AddRange(matches.Count > 0 ? matches : [$"_{filter}._tcp.local."]);
         }
 
-        return resolved.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        return [.. resolved.Distinct(StringComparer.OrdinalIgnoreCase)];
     }
 
     /// <summary>
@@ -137,10 +137,9 @@ public static class CliOptions
             return [];
         }
 
-        return filters
+        return [.. filters
             .Where(f => !string.IsNullOrWhiteSpace(f) && !f.Contains('.'))
-            .Where(f => !ServiceCatalog.Default.Any(t => ShortName(t).Equals(f, StringComparison.OrdinalIgnoreCase)))
-            .ToList();
+            .Where(f => !ServiceCatalog.Default.Any(t => ShortName(t).Equals(f, StringComparison.OrdinalIgnoreCase)))];
     }
 
     /// <summary>Suggests the closest known catalog shorthand (edit distance ≤ 2), or null if none is close.</summary>

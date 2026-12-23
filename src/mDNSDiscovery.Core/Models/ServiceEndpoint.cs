@@ -7,6 +7,6 @@ public class ServiceEndpoint
 {
     public required string ServiceType { get; set; }
     public required int Port { get; set; }
-    public Dictionary<string, string> Properties { get; set; } = new();
+    public Dictionary<string, string> Properties { get; set; } = [];
     public DateTime LastSeen { get; set; }
 }

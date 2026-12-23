@@ -29,10 +29,10 @@ public class HueParser : DeviceParserBase
             if (!hueEndpoints.Any())
             {
                 // Fallback to primary device
-                hueEndpoints = new List<ServiceEndpoint>
-                {
+                hueEndpoints =
+                [
                     CreateFallbackEndpoint(device, "_hue._tcp.local.", 80)
-                };
+                ];
             }
 
             var primaryEndpoint = hueEndpoints.First();
@@ -140,7 +140,7 @@ public class HueInfo
 {
     public bool Available { get; set; }
     public int Port { get; set; }
-    public Dictionary<string, string> Properties { get; set; } = new();
+    public Dictionary<string, string> Properties { get; set; } = [];
     public string? BridgeId { get; set; }
     public string? ModelId { get; set; }
     public string? BridgeName { get; set; }

@@ -26,10 +26,10 @@ public class AirPlayVideoParser : DeviceParserBase
 
             if (!airplayEndpoints.Any())
             {
-                airplayEndpoints = new List<ServiceEndpoint>
-                {
+                airplayEndpoints =
+                [
                     CreateFallbackEndpoint(device, "_airplay._tcp.local.", 7000)
-                };
+                ];
             }
 
             var primaryEndpoint = airplayEndpoints.First();
@@ -134,10 +134,10 @@ public class AirPlayVideoInfo
 {
     public bool Available { get; set; }
     public int Port { get; set; }
-    public Dictionary<string, string> Properties { get; set; } = new();
+    public Dictionary<string, string> Properties { get; set; } = [];
     public string? DeviceId { get; set; }
     public string? Features { get; set; }
-    public List<string> DecodedFeatures { get; set; } = new();
+    public List<string> DecodedFeatures { get; set; } = [];
     public string? Model { get; set; }
     public string DeviceType { get; set; } = "AirPlay Device";
     public string? SourceVersion { get; set; }

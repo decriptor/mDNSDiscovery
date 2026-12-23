@@ -214,7 +214,7 @@ public class DeviceQueryService
         var results = await Task.WhenAll(tasks);
         openPorts.AddRange(results.Where(p => p > 0));
 
-        return openPorts.OrderBy(p => p).ToList();
+        return [.. openPorts.OrderBy(p => p)];
     }
 }
 
@@ -242,8 +242,8 @@ public class DeviceExtendedInfo
     public AfpInfo? AfpInfo { get; set; }
     public NfsInfo? NfsInfo { get; set; }
     public NetworkInfo? NetworkInfo { get; set; }
-    public List<int> OpenPorts { get; set; } = new();
-    public List<ParserError> ParserErrors { get; set; } = new();
+    public List<int> OpenPorts { get; set; } = [];
+    public List<ParserError> ParserErrors { get; set; } = [];
 }
 
 public class ParserError

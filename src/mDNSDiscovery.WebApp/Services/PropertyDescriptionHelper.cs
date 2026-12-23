@@ -96,14 +96,14 @@ public static class PropertyDescriptionHelper
 
     public static IEnumerable<PropertyGroup> GetAllPropertyGroups()
     {
-        return new[]
-        {
+        return
+        [
             new PropertyGroup
             {
                 Name = "General Device Properties",
                 Description = "Common properties found across various device types",
-                Properties = new[]
-                {
+                Properties =
+                [
                     ("txtvers", _propertyDescriptions["txtvers"]),
                     ("manufacturer", _propertyDescriptions["manufacturer"]),
                     ("model", _propertyDescriptions["model"]),
@@ -115,14 +115,14 @@ public static class PropertyDescriptionHelper
                     ("version", _propertyDescriptions["version"]),
                     ("vn", _propertyDescriptions["vn"]),
                     ("vs", _propertyDescriptions["vs"]),
-                }
+                ]
             },
             new PropertyGroup
             {
                 Name = "AirPlay & RAOP Properties",
                 Description = "Properties specific to Apple AirPlay and Remote Audio Output Protocol devices",
-                Properties = new[]
-                {
+                Properties =
+                [
                     ("deviceid", _propertyDescriptions["deviceid"]),
                     ("features", _propertyDescriptions["features"]),
                     ("srcvers", _propertyDescriptions["srcvers"]),
@@ -144,38 +144,38 @@ public static class PropertyDescriptionHelper
                     ("tp", _propertyDescriptions["tp"]),
                     ("am", _propertyDescriptions["am"]),
                     ("sf", _propertyDescriptions["sf"]),
-                }
+                ]
             },
             new PropertyGroup
             {
                 Name = "HomeKit Properties",
                 Description = "Properties used by Apple HomeKit smart home accessories",
-                Properties = new[]
-                {
+                Properties =
+                [
                     ("id", _propertyDescriptions["id"]),
                     ("pv", _propertyDescriptions["pv"]),
                     ("s#", _propertyDescriptions["s#"]),
                     ("c#", _propertyDescriptions["c#"]),
                     ("ci", _propertyDescriptions["ci"]),
-                }
+                ]
             },
             new PropertyGroup
             {
                 Name = "HTTP Service Properties",
                 Description = "Properties for HTTP-based services",
-                Properties = new[]
-                {
+                Properties =
+                [
                     ("u", _propertyDescriptions["u"]),
                     ("p", _propertyDescriptions["p"]),
                     ("path", _propertyDescriptions["path"]),
-                }
+                ]
             },
             new PropertyGroup
             {
                 Name = "Printer Properties",
                 Description = "Properties for network printers and IPP services",
-                Properties = new[]
-                {
+                Properties =
+                [
                     ("ty", _propertyDescriptions["ty"]),
                     ("product", _propertyDescriptions["product"]),
                     ("pdl", _propertyDescriptions["pdl"]),
@@ -185,33 +185,33 @@ public static class PropertyDescriptionHelper
                     ("note", _propertyDescriptions["note"]),
                     ("priority", _propertyDescriptions["priority"]),
                     ("UUID", _propertyDescriptions["UUID"]),
-                }
+                ]
             },
             new PropertyGroup
             {
                 Name = "Chromecast Properties",
                 Description = "Properties specific to Google Chromecast devices",
-                Properties = new[]
-                {
+                Properties =
+                [
                     ("ve", _propertyDescriptions["ve"]),
                     ("ic", _propertyDescriptions["ic"]),
                     ("fn", _propertyDescriptions["fn"]),
                     ("ca", _propertyDescriptions["ca"]),
                     ("st", _propertyDescriptions["st"]),
-                }
+                ]
             },
             new PropertyGroup
             {
                 Name = "Network Properties",
                 Description = "Network-related properties",
-                Properties = new[]
-                {
+                Properties =
+                [
                     ("mac", _propertyDescriptions["mac"]),
                     ("ip", _propertyDescriptions["ip"]),
                     ("hostname", _propertyDescriptions["hostname"]),
-                }
+                ]
             },
-        };
+        ];
     }
 }
 

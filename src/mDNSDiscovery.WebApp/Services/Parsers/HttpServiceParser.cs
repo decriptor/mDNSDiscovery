@@ -32,10 +32,10 @@ public class HttpServiceParser : DeviceParserBase
             {
                 // Fallback to primary device
                 var isHttps = device.ServiceType.ToLowerInvariant().Contains("_https");
-                httpEndpoints = new List<ServiceEndpoint>
-                {
+                httpEndpoints =
+                [
                     CreateFallbackEndpoint(device, isHttps ? "_https._tcp.local." : "_http._tcp.local.", isHttps ? 443 : 80)
-                };
+                ];
             }
 
             var primaryEndpoint = httpEndpoints.First();
@@ -129,7 +129,7 @@ public class HttpServiceInfo
     public bool Available { get; set; }
     public int Port { get; set; }
     public bool IsSecure { get; set; }
-    public Dictionary<string, string> Properties { get; set; } = new();
+    public Dictionary<string, string> Properties { get; set; } = [];
     public string? Path { get; set; }
     public string? Username { get; set; }
     public string? Password { get; set; }
@@ -140,6 +140,6 @@ public class HttpServiceInfo
     public string? ResponseStatus { get; set; }
     public string? ServerType { get; set; }
     public string? ContentType { get; set; }
-    public Dictionary<string, string> ResponseHeaders { get; set; } = new();
+    public Dictionary<string, string> ResponseHeaders { get; set; } = [];
     public string? ResponsePreview { get; set; }
 }

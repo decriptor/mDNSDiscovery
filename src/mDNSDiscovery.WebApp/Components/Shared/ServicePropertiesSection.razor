@@ -50,6 +50,8 @@
 }
 
 @code {
+    private IJSObjectReference? _tooltipModule;
+
     [Parameter]
     public DeviceInfo Service { get; set; } = null!;
 
@@ -77,14 +79,8 @@
         // Initialize Bootstrap tooltips after the component renders
         try
         {
-            await JS.InvokeVoidAsync("eval", @"
-                var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle=""tooltip""]'));
-                tooltipTriggerList.forEach(function(el) {
-                    if (!bootstrap.Tooltip.getInstance(el)) {
-                        new bootstrap.Tooltip(el);
-                    }
-                });
-            ");
+            _tooltipModule ??= await JS.InvokeAsync<IJSObjectReference>("import", "./js/tooltip-helper.js");
+            await _tooltipModule.InvokeVoidAsync("initializeTooltips");
         }
         catch (Exception)
         {
@@ -97,15 +93,11 @@
         // Dispose all tooltips when component is disposed
         try
         {
-            await JS.InvokeVoidAsync("eval", @"
-                var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle=""tooltip""]'));
-                tooltipTriggerList.forEach(function(el) {
-                    var tooltip = bootstrap.Tooltip.getInstance(el);
-                    if (tooltip) {
-                        tooltip.dispose();
-                    }
-                });
-            ");
+            if (_tooltipModule != null)
+            {
+                await _tooltipModule.InvokeVoidAsync("disposeTooltips");
+                await _tooltipModule.DisposeAsync();
+            }
         }
         catch (Exception)
         {

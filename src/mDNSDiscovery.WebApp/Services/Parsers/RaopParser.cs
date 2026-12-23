@@ -23,10 +23,10 @@ public class RaopParser : DeviceParserBase
 
             if (!raopEndpoints.Any())
             {
-                raopEndpoints = new List<ServiceEndpoint>
-                {
+                raopEndpoints =
+                [
                     CreateFallbackEndpoint(device, "_raop._tcp.local.", 5000)
-                };
+                ];
             }
 
             var primaryEndpoint = raopEndpoints.First();
@@ -232,7 +232,7 @@ public class RaopParser : DeviceParserBase
             }
         }
 
-        return features.Distinct().ToList();
+        return [.. features.Distinct()];
     }
 }
 
@@ -240,12 +240,12 @@ public class RaopInfo
 {
     public bool Available { get; set; }
     public int Port { get; set; }
-    public Dictionary<string, string> Properties { get; set; } = new();
+    public Dictionary<string, string> Properties { get; set; } = [];
     public string? DeviceModel { get; set; }
     public string? ModelName { get; set; }
     public string DeviceType { get; set; } = "AirPlay Audio Device";
-    public List<string> CompressionTypes { get; set; } = new();
-    public List<string> DecodedCompressionTypes { get; set; } = new();
+    public List<string> CompressionTypes { get; set; } = [];
+    public List<string> DecodedCompressionTypes { get; set; } = [];
     public string? AudioChannels { get; set; }
     public string? SampleSize { get; set; }
     public string? SampleRate { get; set; }
@@ -254,9 +254,9 @@ public class RaopInfo
     public string? VendorVersion { get; set; }
     public bool PasswordRequired { get; set; }
     public string? EncryptionTypes { get; set; }
-    public List<string> EncryptionSupported { get; set; } = new();
+    public List<string> EncryptionSupported { get; set; } = [];
     public string? Features { get; set; }
-    public List<string> DecodedFeatures { get; set; } = new();
+    public List<string> DecodedFeatures { get; set; } = [];
     public string? FeatureFlags { get; set; }
-    public List<string> DecodedFeatureFlags { get; set; } = new();
+    public List<string> DecodedFeatureFlags { get; set; } = [];
 }

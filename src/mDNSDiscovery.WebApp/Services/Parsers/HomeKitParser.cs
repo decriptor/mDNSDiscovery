@@ -36,10 +36,10 @@ public class HomeKitParser : DeviceParserBase
             if (!hapEndpoints.Any())
             {
                 // Fallback to primary port
-                hapEndpoints = new List<ServiceEndpoint>
-                {
+                hapEndpoints =
+                [
                     CreateFallbackEndpoint(device, "_hap._tcp.local.", 80)
-                };
+                ];
             }
 
             // Extract information from TXT records
@@ -164,16 +164,16 @@ public class HomeKitInfo
 {
     public bool Available { get; set; }
     public int Port { get; set; }
-    public Dictionary<string, string> Properties { get; set; } = new();
+    public Dictionary<string, string> Properties { get; set; } = [];
     public string? ModelName { get; set; }
     public string? ProtocolVersion { get; set; }
     public string? DeviceId { get; set; }
     public string? ConfigurationNumber { get; set; }
     public string? StateNumber { get; set; }
     public string? StatusFlags { get; set; }
-    public List<string> StatusFlagsDecoded { get; set; } = new();
+    public List<string> StatusFlagsDecoded { get; set; } = [];
     public string? FeatureFlags { get; set; }
-    public List<string> FeatureFlagsDecoded { get; set; } = new();
+    public List<string> FeatureFlagsDecoded { get; set; } = [];
     public string? CategoryIdentifier { get; set; }
     public string? Category { get; set; }
     public string? SetupHash { get; set; }

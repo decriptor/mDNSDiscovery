@@ -9,7 +9,7 @@ public class DeviceInfo
     public string IPAddress { get; set; } = "";
     public string ServiceType { get; set; } = "";
     public int Port { get; set; }
-    public Dictionary<string, string> Properties { get; set; } = new();
+    public Dictionary<string, string> Properties { get; set; } = [];
     public DateTime LastSeen { get; set; }
-    public List<ServiceEndpoint> Endpoints { get; set; } = new();
+    public List<ServiceEndpoint> Endpoints { get; set; } = [];
 }

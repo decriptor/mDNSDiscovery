@@ -27,10 +27,10 @@ public class SmbParser : DeviceParserBase
             if (!smbEndpoints.Any())
             {
                 // Fallback to primary device
-                smbEndpoints = new List<ServiceEndpoint>
-                {
+                smbEndpoints =
+                [
                     CreateFallbackEndpoint(device, "_smb._tcp.local.", 445)
-                };
+                ];
             }
 
             var primaryEndpoint = smbEndpoints.First();
@@ -135,11 +135,11 @@ public class SmbInfo
 {
     public bool Available { get; set; }
     public int Port { get; set; }
-    public Dictionary<string, string> Properties { get; set; } = new();
+    public Dictionary<string, string> Properties { get; set; } = [];
     public string? ServerName { get; set; }
     public string? Description { get; set; }
     public string? Workgroup { get; set; }
-    public List<string> Shares { get; set; } = new();
+    public List<string> Shares { get; set; } = [];
     public string? Version { get; set; }
     public string? SmbVersion { get; set; }
     public string? Authentication { get; set; }
