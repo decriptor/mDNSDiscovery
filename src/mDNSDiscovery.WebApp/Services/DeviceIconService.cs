@@ -1,5 +1,4 @@
 using System.Collections.Concurrent;
-using System.Net;
 using mDNSDiscovery.WebApp.Services.Inventory;
 
 namespace mDNSDiscovery.WebApp.Services;
@@ -28,8 +27,8 @@ public sealed class DeviceIconService(IHttpClientFactory httpClientFactory, ILog
 
     /// <summary>Whether the device advertises an icon that has not been tried recently.</summary>
     public bool ShouldFetch(InventoryDevice device)
-        => Source(device) is not null
-            && !(_icons.TryGetValue(device.CacheKey, out var icon) && icon.Expires > clock.GetUtcNow());
+        => !(_icons.TryGetValue(device.CacheKey, out var icon) && icon.Expires > clock.GetUtcNow())
+            && Source(device) is not null;
 
     /// <summary>Fetches the icon from the device. Returns whether there is now one to show.</summary>
     public async Task<bool> FetchAsync(InventoryDevice device)
@@ -56,13 +55,8 @@ public sealed class DeviceIconService(IHttpClientFactory httpClientFactory, ILog
 
     private static (int Port, string Path)? Source(InventoryDevice device)
     {
-        if (!IPAddress.TryParse(device.IPAddress, out var ip) || IPAddress.IsLoopback(ip))
-        {
-            return null;
-        }
-
         var service = device.Services.FirstOrDefault(s => !string.IsNullOrEmpty(s.Properties.GetValueOrDefault("ic")));
-        return service is null
+        return service is null || !DeviceUrl.IsAnotherDevice(device.IPAddress)
             ? null
             : (service.Port is > 0 and <= 65535 ? service.Port : ChromecastPort, service.Properties["ic"]);
     }
