@@ -19,9 +19,7 @@
                 {
                     <dt>Service URL</dt>
                     <dd>
-                        <a href="@HttpServiceInfo.Url" target="_blank">
-                            @HttpServiceInfo.Url
-                        </a>
+                        <WebLink Url="@HttpServiceInfo.Url" />
                     </dd>
                 }
                 @if (HttpServiceInfo.Port > 0)

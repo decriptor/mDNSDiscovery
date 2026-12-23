@@ -1,4 +1,4 @@
-﻿<Router AppAssembly="typeof(Program).Assembly" NotFoundPage="typeof(Pages.NotFound)">
+<Router AppAssembly="typeof(Program).Assembly" NotFoundPage="typeof(Pages.NotFound)">
     <Found Context="routeData">
         <ErrorBoundary>
             <ChildContent>
@@ -6,17 +6,10 @@
                 <FocusOnNavigate RouteData="routeData" Selector="h1" />
             </ChildContent>
             <ErrorContent Context="exception">
-                <div class="container mt-5">
-                    <div class="alert alert-danger" role="alert">
-                        <h4 class="alert-heading"><i class="bi bi-exclamation-triangle-fill"></i> An error occurred</h4>
-                        <p>Sorry, an unexpected error has occurred. The application will attempt to recover.</p>
-                        <hr>
-                        <p class="mb-0">
-                            <button class="btn btn-primary" @onclick="NavigateHome">
-                                <i class="bi bi-house"></i> Return to Home
-                            </button>
-                        </p>
-                    </div>
+                <div class="page prose" role="alert">
+                    <h1>Something went wrong</h1>
+                    <p class="lead">This page stopped working. The application log has the details.</p>
+                    <FluentButton Appearance="ButtonAppearance.Primary" OnClick="NavigateHome">Back to devices</FluentButton>
                 </div>
             </ErrorContent>
         </ErrorBoundary>

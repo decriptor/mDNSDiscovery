@@ -1,0 +1,14 @@
+@* An address a device advertised: a link when it is a web address, otherwise plain text. *@
+@if (DeviceUrl.IsWebLink(Url))
+{
+    <a href="@Url" target="_blank" rel="noopener noreferrer">@Url</a>
+}
+else
+{
+    <code>@Url</code>
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public string? Url { get; set; }
+}

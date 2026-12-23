@@ -153,12 +153,6 @@ public class DeviceIconService
 
     private static string BuildIconUrl(string ipAddress, int port, string iconPath, bool useHttps = true)
     {
-        // Ensure iconPath starts with /
-        if (!iconPath.StartsWith('/'))
-        {
-            iconPath = "/" + iconPath;
-        }
-
         // Use the device's advertised port
         // If port is 0 or invalid, try common ports
         if (port <= 0 || port > 65535)
@@ -166,13 +160,7 @@ public class DeviceIconService
             port = 8009; // Common Chromecast port
         }
 
-        var protocol = useHttps ? "https" : "http";
-        return $"{protocol}://{ipAddress}:{port}{iconPath}";
-    }
-
-    public void ClearCache()
-    {
-        _iconCache.Clear();
+        return DeviceUrl.For(ipAddress, port, iconPath, useHttps);
     }
 
     private class CachedIcon

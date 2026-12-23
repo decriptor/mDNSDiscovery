@@ -84,35 +84,27 @@ The application will open in your default browser at `https://localhost:7015`
 
 ## Usage
 
-### Main Dashboard
+### Devices
 
-The dashboard shows all discovered devices with:
-- **Device cards** - Visual representation of each device
-- **Live updates** - Devices appear as they're discovered
-- **Grouping** - Devices grouped by IP address (shows all services)
-- **Filtering** - Filter by vendor, type, or search term
-- **Sorting** - Sort by name, IP, last seen, vendor, or type
+The first page lists every device, grouped into Media, Printers, Storage, Smart home, Computers & phones, and Other:
 
-### Device Details
+- **Live** - the list updates after every scan. New devices are marked, devices that stop answering fade, and they are removed after 5 minutes
+- **Search** - by name, address, service or TXT record
+- **Filter and sort** - by category, vendor and type; sort by name, IP, last seen, vendor or type
 
-Click any device to see:
-- **Service endpoints** - All advertised services and ports
-- **TXT records** - Raw mDNS TXT record properties
-- **Vendor-specific info** - Parsed device capabilities and features
-- **Network diagnostics** - Connection status and troubleshooting
+### Device panel
 
-### Filters & Search
+Select a device to open it beside the list, or link straight to it with `/?device=192.168.1.20`:
 
-- **Vendor Filter** - Show only devices from specific vendors (Apple, Google, etc.)
-- **Type Filter** - Filter by device type (Printer, NAS, Smart Home, etc.)
-- **Search** - Search by name, IP, service type, or any property
-- **Sort** - Multiple sorting options
+- **Overview** - address, vendor, reachability and open ports
+- **Services** - every advertised service with its port and TXT records. "Query device" connects to the device for vendor-specific details
+- **Tools** - ping, port scan, traceroute, DNS lookup, certificate, latency and Wake-on-LAN, with results shown inline
 
-### Auto-Refresh
+Selecting a device sends nothing to it. The list does fetch the icons that some devices advertise.
 
-- **Default:** Auto-refresh every 10 seconds
-- **Toggle:** Pause/resume auto-refresh
-- **Manual:** Force refresh anytime
+### Network map
+
+The same devices drawn around their subnets, with the same panel. Drag to pan, and scroll or pinch to zoom.
 
 ---
 
@@ -136,10 +128,12 @@ mDNSDiscovery/
 │   ├── mDNSDiscovery.ServiceDefaults/ # Shared service configurations
 │   └── mDNSDiscovery.WebApp/          # Main Blazor web application
 │       ├── Components/
-│       │   ├── Pages/                 # Razor pages (Index, Device, NetworkMap, etc.)
+│       │   ├── Pages/                 # Razor pages (Index, NetworkMap, Properties, etc.)
+│       │   ├── Devices/               # Device list, rows and panel
 │       │   ├── Layout/                # Layout components
-│       │   └── Shared/                # Reusable UI components
+│       │   └── Shared/                # Sections for queried device details
 │       └── Services/
+│           ├── Inventory/             # Snapshot of the network after each scan
 │           ├── Parsers/               # 20+ device-specific parsers
 │           │   ├── DeviceParserBase.cs
 │           │   ├── AirPlayParser.cs
@@ -293,23 +287,15 @@ All other connections require valid certificates.
 
 ## API Endpoints
 
-### Device API
-
-- `GET /api/devices` - List all discovered devices
-- `GET /api/devices/{name}/{ip}` - Get specific device details
-- `POST /api/devices/{name}/{ip}/query` - Force query device
-
 ### Diagnostics API
 
-- `GET /api/diagnostics/ping/{ip}` - Ping a device
-- `GET /api/diagnostics/traceroute/{ip}` - Trace route to device
-- `GET /api/diagnostics/portscan/{ip}` - Scan common ports
-
-### Icons API
-
-- `GET /api/icons/{name}/{ip}` - Get device icon
-- `POST /api/icons/{name}/{ip}` - Upload custom icon
-- `DELETE /api/icons/{name}/{ip}` - Delete custom icon
+- `GET /api/diagnostics/ping?ip=` - Ping a device
+- `GET /api/diagnostics/traceroute?ip=` - Trace the route to a device
+- `GET /api/diagnostics/portscan?ip=` - Scan common ports
+- `GET /api/diagnostics/nslookup?target=` - Look up a name or address
+- `GET /api/diagnostics/sslcert?ip=` - Inspect the HTTPS certificate
+- `GET /api/diagnostics/bandwidth?ip=` - Measure latency and packet loss
+- `GET /api/diagnostics/wakeonlan?mac=` - Send a Wake-on-LAN packet
 
 ---
 
@@ -342,10 +328,9 @@ Each discovered device is queried using vendor-specific parsers:
 ### UI Features
 
 - **Responsive design** - Works on desktop, tablet, and mobile
-- **Bootstrap 5** - Modern, clean interface
+- **Fluent UI** - Fluent UI Blazor components with a custom device list and map
 - **Real-time updates** - Blazor SignalR for live device updates
-- **Custom icons** - Upload custom icons for specific devices
-- **Dark mode ready** - (Future enhancement)
+- **Light and dark** - Follows the system, or choose one
 
 ---
 
@@ -392,10 +377,9 @@ Each discovered device is queried using vendor-specific parsers:
 
 ### Slow Performance
 
-1. **Reduce auto-refresh interval** - Edit refresh timeout
-2. **Filter devices** - Only show devices you care about
-3. **Check network latency** - High latency affects queries
-4. **Review cache settings** - Adjust cleanup interval
+1. **Filter devices** - Only show devices you care about
+2. **Check network latency** - High latency affects queries
+3. **Review cache settings** - Adjust cleanup interval
 
 ---
 
@@ -526,7 +510,7 @@ See [PARSER_REFACTORING_GUIDE.md](PARSER_REFACTORING_GUIDE.md) for detailed docu
 
 - **No telemetry sent** - All data stays on your network
 - **No cloud services** - Completely local operation
-- **No persistent storage** - In-memory only (except custom icons)
+- **No persistent storage** - In-memory only
 
 ### Best Practices
 
@@ -575,7 +559,6 @@ All code must:
 - [ ] Historical device tracking
 - [ ] Custom alerting rules
 - [ ] API endpoint documentation (Swagger)
-- [ ] Dark mode support
 - [ ] Mobile-optimized UI
 - [ ] Device comparison tool
 - [ ] Bulk operations
@@ -735,7 +718,7 @@ See [LICENSE](LICENSE) file for full details.
 - [Zeroconf](https://github.com/novotnyllc/Zeroconf) - mDNS discovery library
 - [plist-cil](https://github.com/claunia/plist-cil) - Apple property list parsing
 - [.NET Aspire](https://learn.microsoft.com/en-us/dotnet/aspire/) - Cloud-native orchestration
-- [Bootstrap 5](https://getbootstrap.com/) - UI framework
+- [Fluent UI Blazor](https://www.fluentui-blazor.net/) - UI components
 
 ### Credits
 

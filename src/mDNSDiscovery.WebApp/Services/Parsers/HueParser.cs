@@ -56,7 +56,7 @@ public class HueParser : DeviceParserBase
                 {
                     try
                     {
-                        var apiUrl = $"http://{device.IPAddress}{endpoint}";
+                        var apiUrl = DeviceUrl.For(device.IPAddress, path: endpoint);
                         var response = await httpClient.GetAsync(apiUrl, cancellationToken).ConfigureAwait(false);
 
                         if (response.IsSuccessStatusCode || response.StatusCode == System.Net.HttpStatusCode.Unauthorized)

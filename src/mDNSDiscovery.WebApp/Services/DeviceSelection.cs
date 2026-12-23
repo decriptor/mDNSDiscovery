@@ -1,5 +1,4 @@
 using System.Net;
-using System.Net.Sockets;
 using mDNSDiscovery.WebApp.Services.Inventory;
 
 namespace mDNSDiscovery.WebApp.Services;
@@ -19,10 +18,9 @@ public static class DeviceSelection
     /// <summary>The device's first web service, or its plain address when it advertises none.</summary>
     public static string WebAddress(InventoryDevice device)
     {
-        var host = IPAddress.TryParse(device.IPAddress, out var ip) && ip.AddressFamily == AddressFamily.InterNetworkV6
-            ? $"[{device.IPAddress}]"
-            : device.IPAddress;
         var web = device.Services.FirstOrDefault(s => s.Port > 0 && ServiceNames.ShortType(s.ServiceType) is "http" or "https");
-        return web is null ? $"http://{host}" : $"{ServiceNames.ShortType(web.ServiceType)}://{host}:{web.Port}";
+        return web is null
+            ? DeviceUrl.For(device.IPAddress)
+            : DeviceUrl.For(device.IPAddress, web.Port, secure: ServiceNames.ShortType(web.ServiceType) == "https");
     }
 }

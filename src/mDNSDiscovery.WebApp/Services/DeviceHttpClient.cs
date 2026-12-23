@@ -82,7 +82,7 @@ public class DeviceHttpClient
     {
         foreach (var endpoint in endpoints)
         {
-            var url = $"http://{ipAddress}{endpoint}";
+            var url = DeviceUrl.For(ipAddress, path: endpoint);
             var result = await GetStringAsync(url, clientName, cancellationToken).ConfigureAwait(false);
 
             if (result != null)

@@ -51,7 +51,7 @@ public class AirPlayParser : DeviceParserBase
             {
                 try
                 {
-                    var url = $"http://{device.IPAddress}:{endpoint.Port}/info";
+                    var url = DeviceUrl.For(device.IPAddress, endpoint.Port, "/info");
                     Logger.LogInformation("Querying AirPlay info from {Url}", url);
 
                     var response = await httpClient.GetAsync(url, cancellationToken).ConfigureAwait(false);

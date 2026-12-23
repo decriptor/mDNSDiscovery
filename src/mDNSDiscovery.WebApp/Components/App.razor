@@ -14,21 +14,15 @@
                 mode = JSON.parse(localStorage.getItem('fluentui-blazor:theme-settings') || '{}').mode;
             } catch { }
             var root = document.documentElement;
-            var apply = function (dark) {
-                root.style.colorScheme = dark ? 'dark' : 'light';
-                root.setAttribute('data-bs-theme', dark ? 'dark' : 'light');
-            };
+            var apply = function (dark) { root.style.colorScheme = dark ? 'dark' : 'light'; };
             apply(mode === 'dark' || (mode !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches));
             // Raised by Fluent on <body> for both the theme button and system changes.
             document.addEventListener('themeChanged', function (e) { apply(e.detail.isDark); }, true);
         })();
     </script>
     <ResourcePreloader />
-    <link rel="stylesheet" href="@Assets["lib/bootstrap/dist/css/bootstrap.min.css"]" />
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.2/font/bootstrap-icons.min.css">
     <link rel="stylesheet" href="@Assets["_content/Microsoft.FluentUI.AspNetCore.Components/Microsoft.FluentUI.AspNetCore.Components.bundle.scp.css"]" />
     <link rel="stylesheet" href="@Assets["app.css"]" />
-    <link rel="stylesheet" href="@Assets["shell.css"]" />
     <link rel="stylesheet" href="@Assets["mDNSDiscovery.WebApp.styles.css"]" />
     <ImportMap />
     <link rel="icon" type="image/png" href="favicon.png" />
@@ -38,7 +32,6 @@
 <body data-theme-color="#4f46e5" no-fuib-style>
     <Routes @rendermode="PageRenderMode" />
     <ReconnectModal />
-    <script src="@Assets["lib/bootstrap/dist/js/bootstrap.bundle.min.js"]"></script>
     <script src="@Assets["_framework/blazor.web.js"]"></script>
 </body>
 

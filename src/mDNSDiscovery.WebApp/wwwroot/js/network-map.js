@@ -1,503 +1,335 @@
-// Network Map Visualization using Canvas
-let canvas, ctx, tooltip, container;
-let nodes = [];
-let links = [];
-let nodeIndex = {};
-let camera = { x: 0, y: 0, zoom: 1 };
-let isDragging = false;
-let dragStart = { x: 0, y: 0 };
-let hoveredNode = null;
-let currentGroupBySubnet = true;
-let resizeObserver = null;
+// The network map: each group is a hub with its devices on an ellipse around it, sorted by category.
+// Drawing happens only on request, so an idle map costs nothing.
 
-export function renderNetworkMap(networkData, groupBySubnet) {
-    canvas = document.getElementById('network-canvas');
-    tooltip = document.getElementById('network-tooltip');
-    container = document.getElementById('network-map-container');
-    currentGroupBySubnet = groupBySubnet;
+const NODE_RADIUS = 21;
+const MOVE_MS = 350;
+const CLICK_SLOP = 4;
+const LABEL_LENGTH = 18;
+const CATEGORIES = ['media', 'printers', 'storage', 'smart-home', 'computers', 'other'];
 
-    if (!canvas) {
-        console.error('Canvas element not found');
-        return;
-    }
+export function create(canvas, tooltip, dotnet) {
+  const ctx = canvas.getContext('2d');
+  const stop = new AbortController();
+  const camera = { x: 0, y: 0, zoom: 1 };
+  const glyphs = new Map();
+  let nodes = new Map();
+  let hubs = [];
+  let shape = '';
+  let room = null;
+  let sideways = 0;
+  let selected = null;
+  let hovered = null;
+  let userMoved = false;
+  let frame = 0;
+  let moveStart = 0;
+  let colours = null;
 
-    ctx = canvas.getContext('2d');
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
-    // Set canvas size to match the (responsive) container
-    canvas.width = container.clientWidth;
-    canvas.height = container.clientHeight;
+  function requestDraw() {
+    frame ||= requestAnimationFrame(draw);
+  }
 
-    // Process network data
-    nodes = networkData.nodes.map((node) => ({
-        ...node,
-        x: 0,
-        y: 0,
-        vx: 0,
-        vy: 0
-    }));
-    links = networkData.links || [];
-
-    nodeIndex = {};
-    nodes.forEach(node => {
-        nodeIndex[node.id] = node;
-    });
-
-    // Layout nodes
-    layoutNodes();
-
-    // Setup event listeners (idempotent-ish: guarded against double-binding via disposeNetworkMap)
-    setupEventListeners();
-
-    // Start animation loop
-    animate();
-}
-
-function layoutNodes() {
-    if (currentGroupBySubnet) {
-        layoutBySubnet();
-    } else {
-        layoutCircular();
-    }
-}
-
-function layoutBySubnet() {
-    const centerX = canvas.width / 2;
-    const centerY = canvas.height / 2;
-    const mainRadius = Math.min(canvas.width, canvas.height) / 3;
-
-    const rootHub = nodes.find(n => n.id === 'hub:root');
-    const subnetHubs = nodes.filter(n => n.isHub && n.id !== 'hub:root');
-    const deviceNodes = nodes.filter(n => !n.isHub);
-
-    if (rootHub) {
-        rootHub.x = centerX;
-        rootHub.y = centerY;
-    }
-
-    // Group device nodes by subnet
-    const subnets = {};
-    deviceNodes.forEach(node => {
-        if (!subnets[node.subnet]) {
-            subnets[node.subnet] = [];
-        }
-        subnets[node.subnet].push(node);
-    });
-
-    const subnetKeys = Object.keys(subnets);
-    const subnetCount = Math.max(subnetKeys.length, 1);
-
-    subnetKeys.forEach((subnet, subnetIndex) => {
-        const angle = (subnetIndex / subnetCount) * Math.PI * 2;
-        const subnetX = centerX + Math.cos(angle) * mainRadius;
-        const subnetY = centerY + Math.sin(angle) * mainRadius;
-
-        const hub = subnetHubs.find(h => h.subnet === subnet);
-        if (hub) {
-            hub.x = subnetX;
-            hub.y = subnetY;
-        }
-
-        const subnetNodes = subnets[subnet];
-        const nodeCount = subnetNodes.length;
-        // Extra spacing between nodes so labels don't overlap at default zoom
-        const subnetRadius = 90 + nodeCount * 16;
-
-        subnetNodes.forEach((node, nodeIndex) => {
-            const nodeAngle = (nodeIndex / nodeCount) * Math.PI * 2;
-            node.x = subnetX + Math.cos(nodeAngle) * subnetRadius;
-            node.y = subnetY + Math.sin(nodeAngle) * subnetRadius;
-        });
-    });
-}
-
-function layoutCircular() {
-    const centerX = canvas.width / 2;
-    const centerY = canvas.height / 2;
-    const radius = Math.min(canvas.width, canvas.height) / 2.4;
-
-    const rootHub = nodes.find(n => n.id === 'hub:root');
-    const others = nodes.filter(n => n.id !== 'hub:root');
-
-    if (rootHub) {
-        rootHub.x = centerX;
-        rootHub.y = centerY;
-    }
-
-    others.forEach((node, index) => {
-        const angle = (index / Math.max(others.length, 1)) * Math.PI * 2;
-        node.x = centerX + Math.cos(angle) * radius;
-        node.y = centerY + Math.sin(angle) * radius;
-    });
-}
-
-function setupEventListeners() {
-    // Mouse events
-    canvas.addEventListener('mousedown', handleMouseDown);
-    canvas.addEventListener('mousemove', handleMouseMove);
-    canvas.addEventListener('mouseup', handleMouseUp);
-    canvas.addEventListener('wheel', handleWheel, { passive: false });
-    canvas.addEventListener('mouseleave', handleMouseLeave);
-    canvas.addEventListener('click', handleClick);
-
-    // Touch events for mobile
-    canvas.addEventListener('touchstart', handleTouchStart, { passive: false });
-    canvas.addEventListener('touchmove', handleTouchMove, { passive: false });
-    canvas.addEventListener('touchend', handleTouchEnd);
-
-    // Keep the canvas backing store in sync with its responsive container
-    if (typeof ResizeObserver !== 'undefined' && container) {
-        resizeObserver = new ResizeObserver(() => handleResize());
-        resizeObserver.observe(container);
-    } else {
-        window.addEventListener('resize', handleResize);
-    }
-}
-
-function handleResize() {
-    if (!canvas || !container) return;
-
-    const newWidth = container.clientWidth;
-    const newHeight = container.clientHeight;
-
-    if (newWidth === canvas.width && newHeight === canvas.height) {
-        return;
-    }
-
-    canvas.width = newWidth;
-    canvas.height = newHeight;
-    layoutNodes();
-}
-
-function handleMouseDown(e) {
-    isDragging = true;
-    dragStart = getMousePos(e);
-}
-
-function handleMouseMove(e) {
-    const pos = getMousePos(e);
-
-    if (isDragging) {
-        camera.x += (pos.x - dragStart.x) / camera.zoom;
-        camera.y += (pos.y - dragStart.y) / camera.zoom;
-        dragStart = pos;
-    } else {
-        // Check for hover
-        hoveredNode = getNodeAtPosition(pos.x, pos.y);
-
-        if (hoveredNode) {
-            showTooltip(hoveredNode, pos.x, pos.y);
-            canvas.style.cursor = 'pointer';
-        } else {
-            hideTooltip();
-            canvas.style.cursor = isDragging ? 'grabbing' : 'grab';
-        }
-    }
-}
-
-function handleMouseUp() {
-    isDragging = false;
-    canvas.style.cursor = 'grab';
-}
-
-function handleWheel(e) {
-    e.preventDefault();
-    const delta = e.deltaY > 0 ? 0.9 : 1.1;
-    camera.zoom *= delta;
-    camera.zoom = Math.max(0.5, Math.min(camera.zoom, 3));
-}
-
-function handleMouseLeave() {
-    isDragging = false;
-    hideTooltip();
-    hoveredNode = null;
-}
-
-function handleClick(e) {
-    const pos = getMousePos(e);
-    const node = getNodeAtPosition(pos.x, pos.y);
-
-    if (node && !node.isHub) {
-        // Navigate to device details page
-        const deviceId = encodeURIComponent(`${node.label}_${node.ip}`);
-        window.location.href = `/device/${deviceId}`;
-    }
-}
-
-function handleTouchStart(e) {
-    e.preventDefault();
-    if (e.touches.length === 1) {
-        const touch = e.touches[0];
-        dragStart = { x: touch.clientX - canvas.offsetLeft, y: touch.clientY - canvas.offsetTop };
-        isDragging = true;
-    }
-}
-
-function handleTouchMove(e) {
-    e.preventDefault();
-    if (isDragging && e.touches.length === 1) {
-        const touch = e.touches[0];
-        const pos = { x: touch.clientX - canvas.offsetLeft, y: touch.clientY - canvas.offsetTop };
-        camera.x += (pos.x - dragStart.x) / camera.zoom;
-        camera.y += (pos.y - dragStart.y) / camera.zoom;
-        dragStart = pos;
-    }
-}
-
-function handleTouchEnd() {
-    isDragging = false;
-}
-
-function getMousePos(e) {
-    const rect = canvas.getBoundingClientRect();
-    return {
-        x: e.clientX - rect.left,
-        y: e.clientY - rect.top
+  // A canvas cannot use CSS variables, and light-dark() only resolves on a real element.
+  function readColours() {
+    const probe = document.createElement('span');
+    canvas.parentElement.append(probe);
+    const read = name => {
+      probe.style.color = `var(--${name})`;
+      return getComputedStyle(probe).color;
     };
-}
+    colours = Object.fromEntries([...CATEGORIES, 'ink', 'ink-3', 'line', 'canvas', 'surface'].map(n => [n, read(n)]));
+    colours.font = getComputedStyle(canvas).fontFamily;
+    probe.remove();
+  }
 
-function getNodeAtPosition(x, y) {
-    for (let i = nodes.length - 1; i >= 0; i--) {
-        const node = nodes[i];
-        const screenX = (node.x + camera.x) * camera.zoom;
-        const screenY = (node.y + camera.y) * camera.zoom;
-        const radius = (node.size / 2) * camera.zoom;
-
-        const dx = x - screenX;
-        const dy = y - screenY;
-        const distance = Math.sqrt(dx * dx + dy * dy);
-
-        if (distance <= radius) {
-            return node;
-        }
-    }
-    return null;
-}
-
-function showTooltip(node, x, y) {
-    if (node.isHub) {
-        tooltip.innerHTML = `<div style="font-weight: bold;">${node.label}</div>`;
-    } else {
-        tooltip.innerHTML = `
-            <div style="font-weight: bold; margin-bottom: 4px;">${node.label}</div>
-            <div style="font-size: 0.85rem;">
-                <div>IP: ${node.ip}</div>
-                <div>Vendor: ${node.vendor}</div>
-                <div>Services: ${node.serviceCount}</div>
-                <div style="margin-top: 4px; font-size: 0.8rem; opacity: 0.75;">${node.services}</div>
-            </div>
-        `;
-    }
-    tooltip.style.display = 'block';
-    tooltip.style.left = (x + 10) + 'px';
-    tooltip.style.top = (y + 10) + 'px';
-}
-
-function hideTooltip() {
-    tooltip.style.display = 'none';
-}
-
-function isDarkTheme() {
-    return document.documentElement.getAttribute('data-bs-theme') === 'dark';
-}
-
-function animate() {
-    if (!canvas || !ctx) {
-        return;
-    }
-
-    // Clear canvas
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-    ctx.save();
-
-    // Draw grid
-    drawGrid();
-
-    // Draw edges first so nodes render on top of them
-    drawEdges();
-
-    // Draw nodes
-    nodes.forEach(node => {
-        drawNode(node);
+  function layOut(groups) {
+    // A tall canvas gets tall ellipses, with nearly every label beside its device. The room is for labels,
+    // which are drawn larger relative to the devices when the map has to shrink to fit.
+    const aspect = canvas.clientWidth / Math.max(1, canvas.clientHeight);
+    const portrait = aspect < 0.9;
+    const spacing = portrait ? { x: 62, y: 110 } : { x: 110, y: 62 };
+    room = portrait ? { x: 225, y: 60 } : { x: 150, y: 48 };
+    sideways = portrait ? 0.12 : 0.45;
+    const clusters = groups.map(group => {
+      // One empty slot between categories sets them apart.
+      const slots = [];
+      let previous = null;
+      for (const node of group.nodes) {
+        if (previous && previous !== node.category) slots.push(null);
+        slots.push(node);
+        previous = node.category;
+      }
+      if (group.nodes.length && group.nodes[0].category !== previous) slots.push(null);
+      const rx = Math.max(portrait ? 95 : 160, slots.length * spacing.x / (2 * Math.PI));
+      const ry = Math.max(95, slots.length * spacing.y / (2 * Math.PI));
+      return { group, slots, rx, ry, w: 2 * (rx + room.x), h: 2 * (ry + room.y) };
     });
 
+    // Fill rows until they are about as wide as the canvas is, relative to their height.
+    const area = clusters.reduce((sum, c) => sum + c.w * c.h, 0);
+    const rowWidth = Math.max(Math.sqrt(area * aspect), ...clusters.map(c => c.w));
+    const placed = new Map();
+    hubs = [];
+    let x = 0, y = 0, rowHeight = 0;
+    for (const c of clusters) {
+      if (x > 0 && x + c.w > rowWidth) {
+        x = 0;
+        y += rowHeight;
+        rowHeight = 0;
+      }
+      const cx = x + c.w / 2, cy = y + c.h / 2;
+      hubs.push({ x: cx, y: cy, label: c.group.label, rx: c.rx, ry: c.ry });
+      c.slots.forEach((node, i) => {
+        if (!node) return;
+        const angle = -Math.PI / 2 + i / c.slots.length * 2 * Math.PI;
+        placed.set(node.id, { x: cx + c.rx * Math.cos(angle), y: cy + c.ry * Math.sin(angle), angle, hub: hubs.at(-1) });
+      });
+      x += c.w;
+      rowHeight = Math.max(rowHeight, c.h);
+    }
+    return placed;
+  }
+
+  function update(groups) {
+    const nextShape = JSON.stringify(groups.map(g => [g.label, g.nodes.map(n => [n.id, n.category])]));
+    const changed = nextShape !== shape;
+    const placed = changed ? layOut(groups) : null;
+    const next = new Map();
+    for (const node of groups.flatMap(g => g.nodes)) {
+      const old = nodes.get(node.id);
+      const target = placed?.get(node.id) ?? old;
+      const from = old ? position(old) : target;
+      next.set(node.id, { ...node, x: target.x, y: target.y, angle: target.angle, hub: target.hub, fromX: from.x, fromY: from.y });
+    }
+    const first = shape === '';
+    nodes = next;
+    if (hovered && !nodes.has(hovered)) setHovered(null);
+    if (changed) {
+      shape = nextShape;
+      moveStart = first || reducedMotion.matches ? 0 : performance.now();
+      if (!userMoved) fit();
+    }
+    requestDraw();
+  }
+
+  function progress() {
+    const t = moveStart ? Math.min(1, (performance.now() - moveStart) / MOVE_MS) : 1;
+    return 1 - (1 - t) ** 3;
+  }
+
+  function position(node) {
+    const p = progress();
+    return { x: node.fromX + (node.x - node.fromX) * p, y: node.fromY + (node.y - node.fromY) * p };
+  }
+
+  function fit() {
+    userMoved = false;
+    if (hubs.length === 0) return requestDraw();
+    const left = Math.min(...hubs.map(h => h.x - h.rx)) - room.x;
+    const right = Math.max(...hubs.map(h => h.x + h.rx)) + room.x;
+    const top = Math.min(...hubs.map(h => h.y - h.ry)) - room.y;
+    const bottom = Math.max(...hubs.map(h => h.y + h.ry)) + room.y;
+    camera.zoom = Math.min(1.4, canvas.clientWidth / (right - left), canvas.clientHeight / (bottom - top));
+    camera.x = canvas.clientWidth / 2 - (left + right) / 2 * camera.zoom;
+    camera.y = canvas.clientHeight / 2 - (top + bottom) / 2 * camera.zoom;
+    requestDraw();
+  }
+
+  function zoomBy(factor, x = canvas.clientWidth / 2, y = canvas.clientHeight / 2) {
+    const zoom = Math.min(4, Math.max(0.15, camera.zoom * factor));
+    camera.x = x - (x - camera.x) * zoom / camera.zoom;
+    camera.y = y - (y - camera.y) * zoom / camera.zoom;
+    camera.zoom = zoom;
+    userMoved = true;
+    requestDraw();
+  }
+
+  function draw() {
+    frame = 0;
+    if (!colours) readColours();
+    const ratio = devicePixelRatio || 1;
+    const width = Math.round(canvas.clientWidth * ratio), height = Math.round(canvas.clientHeight * ratio);
+    if (canvas.width !== width || canvas.height !== height) {
+      canvas.width = width;
+      canvas.height = height;
+    }
+    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    ctx.clearRect(0, 0, canvas.clientWidth, canvas.clientHeight);
+    ctx.translate(camera.x, camera.y);
+    ctx.scale(camera.zoom, camera.zoom);
+
+    // Text keeps a readable size when the map is zoomed out to fit.
+    const textScale = Math.min(1.8, Math.max(1, 0.85 / camera.zoom));
+    ctx.lineWidth = 1.25;
+    for (const node of nodes.values()) {
+      const p = position(node);
+      ctx.strokeStyle = node.id === selected || node.id === hovered ? colours[node.category] : colours.line;
+      ctx.beginPath();
+      ctx.moveTo(node.hub.x, node.hub.y);
+      ctx.lineTo(p.x, p.y);
+      ctx.stroke();
+    }
+    ctx.textBaseline = 'middle';
+    for (const hub of hubs) drawHub(hub, textScale);
+    for (const node of nodes.values()) drawNode(node, textScale);
+
+    if (moveStart && performance.now() - moveStart < MOVE_MS) requestDraw();
+    else moveStart = 0;
+  }
+
+  function drawHub(hub, textScale) {
+    ctx.font = `600 ${13 * textScale}px ${colours.font}`;
+    ctx.textAlign = 'center';
+    const width = ctx.measureText(hub.label).width + 24, height = 28 * textScale;
+    ctx.fillStyle = colours.surface;
+    ctx.strokeStyle = colours['ink-3'];
+    ctx.beginPath();
+    ctx.roundRect(hub.x - width / 2, hub.y - height / 2, width, height, height / 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = colours.ink;
+    ctx.fillText(hub.label, hub.x, hub.y);
+  }
+
+  function drawNode(node, textScale) {
+    const { x, y } = position(node);
+    const hue = colours[node.category];
+    const active = node.id === selected || node.id === hovered;
+
+    ctx.beginPath();
+    ctx.arc(x, y, NODE_RADIUS, 0, 2 * Math.PI);
+    ctx.fillStyle = colours.surface;
+    ctx.fill();
+    ctx.globalAlpha = node.id === selected ? 0.45 : 0.2;
+    ctx.fillStyle = hue;
+    ctx.fill();
+    ctx.globalAlpha = 1;
+    ctx.strokeStyle = node.isQuiet ? colours['ink-3'] : hue;
+    ctx.lineWidth = active ? 3 : 1.5;
+    ctx.setLineDash(node.isQuiet ? [4, 4] : []);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    let glyph = glyphs.get(node.glyph);
+    if (!glyph) glyphs.set(node.glyph, glyph = new Path2D(node.glyph));
+    ctx.save();
+    ctx.translate(x - 12, y - 12);
+    ctx.fillStyle = node.isQuiet ? colours['ink-3'] : hue;
+    ctx.fill(glyph);
     ctx.restore();
 
-    // Continue animation
-    requestAnimationFrame(animate);
-}
-
-function drawGrid() {
-    const dark = isDarkTheme();
-    const gridSize = 50 * camera.zoom;
-    const offsetX = (camera.x * camera.zoom) % gridSize;
-    const offsetY = (camera.y * camera.zoom) % gridSize;
-
-    ctx.strokeStyle = dark ? 'rgba(255, 255, 255, 0.08)' : '#e9ecef';
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-
-    // Vertical lines
-    for (let x = offsetX; x < canvas.width; x += gridSize) {
-        ctx.moveTo(x, 0);
-        ctx.lineTo(x, canvas.height);
+    if (node.isNew) {
+      ctx.beginPath();
+      ctx.arc(x + NODE_RADIUS * 0.72, y - NODE_RADIUS * 0.72, 5.5, 0, 2 * Math.PI);
+      ctx.fillStyle = hue;
+      ctx.fill();
+      ctx.strokeStyle = colours.canvas;
+      ctx.lineWidth = 2;
+      ctx.stroke();
     }
 
-    // Horizontal lines
-    for (let y = offsetY; y < canvas.height; y += gridSize) {
-        ctx.moveTo(0, y);
-        ctx.lineTo(canvas.width, y);
+    // Labels point away from the hub, where nothing else is drawn.
+    const across = Math.cos(node.angle), down = Math.sin(node.angle);
+    const side = Math.abs(across) > sideways;
+    const gap = NODE_RADIUS + 8;
+    ctx.textAlign = side ? (across > 0 ? 'left' : 'right') : 'center';
+    ctx.font = `${active ? 650 : 500} ${13 * textScale}px ${colours.font}`;
+    ctx.fillStyle = node.isQuiet ? colours['ink-3'] : colours.ink;
+    ctx.fillText(
+      node.label.length > LABEL_LENGTH ? `${node.label.slice(0, LABEL_LENGTH - 1).trimEnd()}…` : node.label,
+      x + (side ? Math.sign(across) * gap : 0),
+      y + (side ? 0 : Math.sign(down) * (gap + 6 * textScale)));
+  }
+
+  function nodeAt(x, y) {
+    const wx = (x - camera.x) / camera.zoom, wy = (y - camera.y) / camera.zoom;
+    const reach = Math.max(NODE_RADIUS + 3, 14 / camera.zoom);
+    for (const node of nodes.values()) {
+      const p = position(node);
+      if (Math.hypot(p.x - wx, p.y - wy) <= reach) return node;
     }
+    return null;
+  }
 
-    ctx.stroke();
-}
-
-function drawEdges() {
-    if (!links.length) return;
-
-    const dark = isDarkTheme();
-    ctx.strokeStyle = dark ? 'rgba(173, 181, 189, 0.35)' : 'rgba(108, 117, 125, 0.4)';
-    ctx.lineWidth = Math.max(1, 1.5 * camera.zoom);
-
-    links.forEach(link => {
-        const source = nodeIndex[link.source];
-        const target = nodeIndex[link.target];
-        if (!source || !target) return;
-
-        const sx = (source.x + camera.x) * camera.zoom;
-        const sy = (source.y + camera.y) * camera.zoom;
-        const tx = (target.x + camera.x) * camera.zoom;
-        const ty = (target.y + camera.y) * camera.zoom;
-
-        ctx.beginPath();
-        ctx.moveTo(sx, sy);
-        ctx.lineTo(tx, ty);
-        ctx.stroke();
-    });
-}
-
-function drawRoundedSquare(cx, cy, half) {
-    const r = Math.min(6, half * 0.5);
-    const x = cx - half;
-    const y = cy - half;
-    const size = half * 2;
-
-    ctx.beginPath();
-    ctx.moveTo(x + r, y);
-    ctx.lineTo(x + size - r, y);
-    ctx.arcTo(x + size, y, x + size, y + r, r);
-    ctx.lineTo(x + size, y + size - r);
-    ctx.arcTo(x + size, y + size, x + size - r, y + size, r);
-    ctx.lineTo(x + r, y + size);
-    ctx.arcTo(x, y + size, x, y + size - r, r);
-    ctx.lineTo(x, y + r);
-    ctx.arcTo(x, y, x + r, y, r);
-    ctx.closePath();
-    ctx.fill();
-}
-
-function drawNode(node) {
-    const x = (node.x + camera.x) * camera.zoom;
-    const y = (node.y + camera.y) * camera.zoom;
-    const radius = (node.size / 2) * camera.zoom;
-
-    // Skip if off-screen
-    if (x < -radius - 60 || x > canvas.width + radius + 60 || y < -radius - 60 || y > canvas.height + radius + 60) {
-        return;
+  function setHovered(node, x = 0, y = 0) {
+    if (hovered !== (node?.id ?? null)) {
+      hovered = node?.id ?? null;
+      canvas.style.cursor = node ? 'pointer' : 'grab';
+      requestDraw();
     }
+    tooltip.hidden = !node;
+    if (!node) return;
+    // Names come from the network, so they are only ever set as text.
+    tooltip.textContent = `${node.label}\n${node.detail}`;
+    tooltip.style.left = `${Math.max(0, Math.min(x + 14, canvas.clientWidth - tooltip.offsetWidth - 4))}px`;
+    tooltip.style.top = `${Math.max(0, Math.min(y + 14, canvas.clientHeight - tooltip.offsetHeight - 4))}px`;
+  }
 
-    // Draw shadow if hovered
-    if (hoveredNode === node) {
-        ctx.shadowColor = 'rgba(0, 0, 0, 0.3)';
-        ctx.shadowBlur = 10;
-        ctx.shadowOffsetX = 2;
-        ctx.shadowOffsetY = 2;
+  // Panning with one pointer, pinching with two.
+  const pointers = new Map();
+  let travelled = 0;
+  const on = (target, type, handler, options) =>
+    target.addEventListener(type, handler, { ...options, signal: stop.signal });
+
+  on(canvas, 'pointerdown', e => {
+    if (pointers.size === 0) travelled = 0;
+    pointers.set(e.pointerId, { x: e.offsetX, y: e.offsetY });
+    canvas.setPointerCapture(e.pointerId);
+  });
+  on(canvas, 'pointermove', e => {
+    const last = pointers.get(e.pointerId);
+    if (!last) return setHovered(nodeAt(e.offsetX, e.offsetY), e.offsetX, e.offsetY);
+    const now = { x: e.offsetX, y: e.offsetY };
+    travelled += Math.hypot(now.x - last.x, now.y - last.y);
+    if (pointers.size === 2) {
+      const other = [...pointers].find(([id]) => id !== e.pointerId)[1];
+      const before = Math.hypot(last.x - other.x, last.y - other.y);
+      zoomBy(Math.hypot(now.x - other.x, now.y - other.y) / Math.max(1, before), other.x, other.y);
+    } else if (travelled > CLICK_SLOP) {
+      camera.x += now.x - last.x;
+      camera.y += now.y - last.y;
+      userMoved = true;
+      setHovered(null);
+      requestDraw();
     }
+    pointers.set(e.pointerId, now);
+  });
+  on(canvas, 'pointerup', e => {
+    const wasClick = pointers.size === 1 && travelled <= CLICK_SLOP;
+    pointers.delete(e.pointerId);
+    const node = wasClick ? nodeAt(e.offsetX, e.offsetY) : null;
+    if (node) dotnet.invokeMethodAsync('SelectDevice', node.id);
+  });
+  on(canvas, 'pointercancel', e => pointers.delete(e.pointerId));
+  on(canvas, 'pointerleave', () => setHovered(null));
+  on(canvas, 'wheel', e => {
+    e.preventDefault();
+    zoomBy(Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0015)), e.offsetX, e.offsetY);
+  }, { passive: false });
 
-    // Draw node shape: hubs are small rounded squares, devices are circles
-    ctx.fillStyle = node.color;
-    if (node.isHub) {
-        drawRoundedSquare(x, y, radius * 1.1);
-    } else {
-        ctx.beginPath();
-        ctx.arc(x, y, radius, 0, Math.PI * 2);
-        ctx.fill();
-    }
+  // Fluent raises this on <body>, without bubbling, so listen on the way down.
+  on(document, 'themeChanged', () => {
+    colours = null;
+    requestDraw();
+  }, { capture: true });
 
-    // Draw border
-    ctx.strokeStyle = hoveredNode === node ? '#000' : '#fff';
-    ctx.lineWidth = hoveredNode === node ? 3 : 2;
-    ctx.stroke();
+  const resize = new ResizeObserver(() => userMoved ? requestDraw() : fit());
+  resize.observe(canvas);
 
-    // Reset shadow
-    ctx.shadowColor = 'transparent';
-    ctx.shadowBlur = 0;
-    ctx.shadowOffsetX = 0;
-    ctx.shadowOffsetY = 0;
-
-    // Draw label
-    const dark = isDarkTheme();
-    const fontSize = Math.max(9, (node.isHub ? 11 : 10) * camera.zoom);
-    ctx.font = `${node.isHub ? 'bold ' : ''}${fontSize}px sans-serif`;
-    ctx.fillStyle = dark ? '#e9ecef' : '#212529';
-    ctx.textAlign = 'center';
-
-    // Truncate long labels so neighboring labels don't overlap
-    let label = node.label;
-    const maxChars = node.isHub ? 16 : 10;
-    if (label.length > maxChars) {
-        label = label.substring(0, maxChars) + '…';
-    }
-
-    if (node.isHub) {
-        // Hub labels sit above the node; device labels cluster below it,
-        // so putting the hub label on the opposite side avoids collisions.
-        ctx.textBaseline = 'bottom';
-        ctx.fillText(label, x, y - radius - 6);
-    } else {
-        ctx.textBaseline = 'top';
-        ctx.fillText(label, x, y + radius + 4);
-    }
-
-    // Draw service count badge
-    if (!node.isHub && node.serviceCount > 1) {
-        const badgeRadius = Math.max(7, 9 * camera.zoom);
-        const badgeX = x + radius - badgeRadius * 0.5;
-        const badgeY = y - radius + badgeRadius * 0.5;
-
-        ctx.fillStyle = '#dc3545';
-        ctx.beginPath();
-        ctx.arc(badgeX, badgeY, badgeRadius, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.fillStyle = '#fff';
-        ctx.textBaseline = 'middle';
-        ctx.font = `bold ${Math.max(7, 9 * camera.zoom)}px sans-serif`;
-        ctx.fillText(node.serviceCount, badgeX, badgeY);
-    }
-}
-
-// Cleanup function
-export function disposeNetworkMap() {
-    if (canvas) {
-        canvas.removeEventListener('mousedown', handleMouseDown);
-        canvas.removeEventListener('mousemove', handleMouseMove);
-        canvas.removeEventListener('mouseup', handleMouseUp);
-        canvas.removeEventListener('wheel', handleWheel);
-        canvas.removeEventListener('mouseleave', handleMouseLeave);
-        canvas.removeEventListener('click', handleClick);
-        canvas.removeEventListener('touchstart', handleTouchStart);
-        canvas.removeEventListener('touchmove', handleTouchMove);
-        canvas.removeEventListener('touchend', handleTouchEnd);
-    }
-
-    if (resizeObserver) {
-        resizeObserver.disconnect();
-        resizeObserver = null;
-    } else {
-        window.removeEventListener('resize', handleResize);
-    }
-
-    canvas = null;
-    ctx = null;
+  return {
+    update,
+    fit,
+    zoomIn: () => zoomBy(1.3),
+    zoomOut: () => zoomBy(1 / 1.3),
+    select(id) {
+      selected = id;
+      requestDraw();
+    },
+    dispose() {
+      stop.abort();
+      resize.disconnect();
+      cancelAnimationFrame(frame);
+    },
+  };
 }

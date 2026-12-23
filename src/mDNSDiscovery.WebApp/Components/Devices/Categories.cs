@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using mDNSDiscovery.WebApp.Services.Inventory;
 using Microsoft.FluentUI.AspNetCore.Components;
 using Icons = Microsoft.FluentUI.AspNetCore.Components.Icons;
@@ -5,7 +6,7 @@ using Icons = Microsoft.FluentUI.AspNetCore.Components.Icons;
 namespace mDNSDiscovery.WebApp.Components.Devices;
 
 /// <summary>How each <see cref="DeviceCategory"/> is shown. The hues are in app.css, by <see cref="CssName"/>.</summary>
-public static class Categories
+public static partial class Categories
 {
     public static string Label(this DeviceCategory category) => category switch
     {
@@ -35,6 +36,13 @@ public static class Categories
             => new Icons.Regular.Size24.PhoneTablet(),
         _ => device.Category.Icon(),
     };
+
+    /// <summary>The icon's outline as SVG path data, on a 24 by 24 grid, for drawing on a canvas.</summary>
+    public static string IconPath(this InventoryDevice device)
+        => string.Concat(PathData().Matches(device.Icon().Content).Select(m => m.Groups[1].Value));
+
+    [GeneratedRegex("\\bd=[\"']([^\"']+)[\"']")]
+    private static partial Regex PathData();
 
     private static bool Mentions(InventoryDevice device, params ReadOnlySpan<string> words)
     {

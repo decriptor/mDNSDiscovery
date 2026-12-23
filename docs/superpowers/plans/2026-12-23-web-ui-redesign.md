@@ -50,26 +50,26 @@
 - `DeviceClassifier.GetCategory/GetName/GetVendor/GetDeviceType`, `ServiceNames.Friendly(string)`
 - `MdnsDiscoveryService.Inventory` (volatile), set before `DevicesChanged` is raised
 
-- [ ] Add a web app reference to the test project. Write failing tests in `tests/mDNSDiscovery.Tests/Inventory/`:
+- [x] Add a web app reference to the test project. Write failing tests in `tests/mDNSDiscovery.Tests/Inventory/`:
   every category row in the spec, including Mac and Apple TV with identical services and a device reporting both; names
   (`fn`, hex prefix, `RINCON_`, UUID, 12+ hex digits, fallback ending `.31`); friendly names for every
   `ServiceCatalog.Default` entry and an unknown `_udp` type; new under 5 minutes and not for the first three scans; quiet
   at 90 seconds; a returning IP is new with a new `CacheKey`; reversed input gives an equal result; mutating a record
   after `Build` leaves the snapshot alone; `ToDeviceInfo()` carries every endpoint; a record with no endpoints appears.
-- [ ] Run `dotnet test`; expect failures. Implement. Run again; expect all passing. Commit.
+- [x] Run `dotnet test`; expect failures. Implement. Run again; expect all passing. Commit.
 
 ### Task 2: Fluent shell and list
 
 **Consumes:** Task 1. **Produces:** `DeviceList` with `Inventory`, `SelectedIp`, `Href` (`Func<InventoryDevice,string>`); `ScanStatus`; rail layout; theme script.
 
-- [ ] Add both packages, `AddFluentUIComponents()`, `<FluentProviders />`, the Fluent stylesheet. Make `Routes` and
+- [x] Add both packages, `AddFluentUIComponents()`, `<FluentProviders />`, the Fluent stylesheet. Make `Routes` and
   `HeadOutlet` Interactive Server through `HttpContext.AcceptsInteractiveRouting()`; mark `Error` with
   `[ExcludeFromInteractiveRouting]`; remove per-page render modes.
-- [ ] Head script sets `color-scheme` from `localStorage["fluentui-blazor:theme-settings"]` or the system before paint;
+- [x] Head script sets `color-scheme` from `localStorage["fluentui-blazor:theme-settings"]` or the system before paint;
   brand `#4f46e5` through `data-theme-color`; `ThemeSwitch` uses `IThemeService`.
-- [ ] Build the rail and list as specified: groups with counts, chips, search, filter menu, clear all, "showing 4 of 15".
+- [x] Build the rail and list as specified: groups with counts, chips, search, filter menu, clear all, "showing 4 of 15".
   Rows still link to the old device page.
-- [ ] Check in a browser: old pages still usable with both stylesheets, both themes, no console errors. Commit.
+- [x] Check in a browser: old pages still usable with both stylesheets, both themes, no console errors. Commit.
 
 ### Task 3: Tools and queries per circuit
 
@@ -77,32 +77,32 @@
 `DeviceSession` (scoped) with `RunToolAsync(InventoryDevice, DiagnosticTool)`, `QueryAsync(InventoryDevice)`,
 `GetExtendedInfo`, `IsQuerying`, `Runs(string cacheKey)`, `event Action? Changed`.
 
-- [ ] Failing tests: a run finishing after others is stored under its own device; newest first; a failing tool records an
+- [x] Failing tests: a run finishing after others is stored under its own device; newest first; a failing tool records an
   error; the query receives every endpoint; a second query on the same device while one runs is ignored.
-- [ ] Implement, switch the endpoint to `CommonPorts`, run tests, commit.
+- [x] Implement, switch the endpoint to `CommonPorts`, run tests, commit.
 
 ### Task 4: Panel
 
 **Consumes:** Tasks 1 and 3. **Produces:** `DeviceSelection.TryParseLegacyId(string, out string ip)`; `DeviceWorkspace` with `Device`, `ChildContent`.
 
-- [ ] Failing tests for `TryParseLegacyId`: `Living_Room_TV_192.0.2.20`, an IPv6 id, and a non-address suffix (false).
-- [ ] Build `DeviceWorkspace` and the three tabs. Restyle the parsed sections by script: own class names, no icon fonts.
-- [ ] Focus the panel heading on open and the row on close. Below 768px hide the list with CSS `display: none`, which also
+- [x] Failing tests for `TryParseLegacyId`: `Living_Room_TV_192.0.2.20`, an IPv6 id, and a non-address suffix (false).
+- [x] Build `DeviceWorkspace` and the three tabs. Restyle the parsed sections by script: own class names, no icon fonts.
+- [x] Focus the panel heading on open and the row on close. Below 768px hide the list with CSS `display: none`, which also
   removes it from keyboard and screen reader order. Announce finished tools politely.
-- [ ] Replace the old device page with the redirect. Delete `DiagnosticModal`, `modal-helper.js`, `tooltip-helper.js`.
-- [ ] Browser check: deep link, back and forward, gone device, tools, query. Commit.
+- [x] Replace the old device page with the redirect. Delete `DiagnosticModal`, `modal-helper.js`, `tooltip-helper.js`.
+- [x] Browser check: deep link, back and forward, gone device, tools, query. Commit.
 
 ### Task 5: Map
 
-- [ ] Rewrite `network-map.js` as `create(canvas, tooltip, dotnet)` returning `update(data)`, `select(id)`, `fit()`,
+- [x] Rewrite `network-map.js` as `create(canvas, tooltip, dotnet)` returning `update(data)`, `select(id)`, `fit()`,
   `dispose()`. Draw on request only; keep camera and existing positions on update; tooltip through `textContent`; colours
   from CSS variables. Click calls back into .NET, which sets `?device=`.
-- [ ] Rebuild the page in `DeviceWorkspace` with totals line, subnet switch, device list and subnet table.
-- [ ] Browser check: positions and zoom survive an update; no frames while idle; none after leaving. Commit.
+- [x] Rebuild the page in `DeviceWorkspace` with totals line, subnet switch, device list and subnet table.
+- [x] Browser check: positions and zoom survive an update; no frames while idle; none after leaving. Commit.
 
 ### Task 6: Remaining pages and cleanup
 
-- [ ] Restyle Properties, About, Error, Not found, Reconnect. Remove Bootstrap, Bootstrap Icons, unused CSS,
+- [x] Restyle Properties, About, Error, Not found, Reconnect. Remove Bootstrap, Bootstrap Icons, unused CSS,
   `GetDevices()`, `DeviceIconHelper.GetDeviceIcon`. Update README and About.
-- [ ] `git grep` finds no `bi bi-`, `data-bs-`, `--bs-`, `bootstrap` or `cdn.` outside history docs.
-- [ ] Full Release build with 0 warnings, all tests, browser pass from the spec, independent review of the branch. Commit.
+- [x] `git grep` finds no `bi bi-`, `data-bs-`, `--bs-`, `bootstrap` or `cdn.` outside history docs.
+- [x] Full Release build with 0 warnings, all tests, browser pass from the spec, independent review of the branch. Commit.

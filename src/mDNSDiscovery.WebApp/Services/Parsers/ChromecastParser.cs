@@ -28,7 +28,7 @@ public class ChromecastParser : DeviceParserBase
             var httpClient = CreateHttpClientWithTimeout(_httpClientFactory, "InsecureClient", 2);
 
             // Try /setup/eureka_info endpoint
-            var url = $"http://{device.IPAddress}:8008/setup/eureka_info";
+            var url = DeviceUrl.For(device.IPAddress, 8008, "/setup/eureka_info");
             Logger.LogInformation("Querying Chromecast info from {Url}", url);
 
             var response = await httpClient.GetAsync(url, cancellationToken).ConfigureAwait(false);

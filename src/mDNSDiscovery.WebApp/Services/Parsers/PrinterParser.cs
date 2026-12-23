@@ -38,7 +38,7 @@ public class PrinterParser : DeviceParserBase
             info.Port = primaryEndpoint.Port;
 
             // Standard IPP endpoint
-            info.IppEndpoint = $"http://{device.IPAddress}:{info.Port}/ipp/print";
+            info.IppEndpoint = DeviceUrl.For(device.IPAddress, info.Port, "/ipp/print");
 
             // Parse common printer TXT record fields using helpers
             info.DeviceType = GetTxtProperty(info.Properties, "ty");

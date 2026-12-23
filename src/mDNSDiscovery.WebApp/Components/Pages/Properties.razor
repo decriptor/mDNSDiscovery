@@ -1,130 +1,71 @@
 @page "/properties"
-@using mDNSDiscovery.WebApp.Services
-@inject IJSRuntime JS
 
-<PageTitle>Property Reference · mDNS Discovery</PageTitle>
+@{
+    var groups = PropertyDescriptionHelper.GetAllPropertyGroups()
+        .Select(g => (Group: g, Properties: g.Properties.Where(Matches).ToList()))
+        .Where(g => g.Properties.Count > 0)
+        .ToList();
+}
 
-<div class="container-fluid px-4 py-4">
-    <nav aria-label="breadcrumb">
-        <ol class="breadcrumb">
-            <li class="breadcrumb-item"><a href="/"><i class="bi bi-house" aria-hidden="true"></i> Devices</a></li>
-            <li class="breadcrumb-item active" aria-current="page">Property Reference</li>
-        </ol>
-    </nav>
+<PageTitle>Property reference · mDNS Discovery</PageTitle>
 
-    <div class="mb-4">
-        <h1 class="mb-3">
-            <i class="bi bi-book" aria-hidden="true"></i> mDNS Property Reference
-        </h1>
-        <p class="lead text-muted">
-            Comprehensive guide to mDNS/DNS-SD TXT record properties used by network devices.
-        </p>
-    </div>
+<div class="page">
+    <h1>Property reference</h1>
+    <p class="lead">
+        Devices describe their services with key and value pairs in DNS TXT records. These are the most common keys and what they mean.
+    </p>
 
-    <div class="alert alert-info mb-4">
-        <i class="bi bi-info-circle" aria-hidden="true"></i>
-        <strong>About mDNS Properties:</strong>
-        Devices advertise themselves on the network using mDNS (Multicast DNS) and include TXT records
-        with key-value pairs that provide additional information about their capabilities, configuration,
-        and status. This reference documents the most common properties you'll encounter.
-    </div>
+    <FluentTextInput Class="list-search" @bind-Value="_search" Immediate="true" ImmediateDelay="150" TextInputType="TextInputType.Search"
+                     AriaLabel="Search properties" Placeholder="Key, name or description">
+        <StartTemplate><FluentIcon Value="@(new Icons.Regular.Size20.Search())" /></StartTemplate>
+    </FluentTextInput>
 
-    <div class="row mb-3">
-        <div class="col-md-6">
-            <div class="input-group">
-                <span class="input-group-text"><i class="bi bi-search" aria-hidden="true"></i></span>
-                <input type="text" @bind="SearchTerm" @bind:event="oninput" class="form-control" placeholder="Search properties...">
-            </div>
-        </div>
-    </div>
-
-    @foreach (var group in FilteredPropertyGroups)
+    @if (groups.Count == 0)
     {
-        <div class="card mb-4 property-group">
-            <div class="card-header">
-                <h4 class="mb-0"><i class="bi bi-tag" aria-hidden="true"></i> @group.Name</h4>
-                <p class="mb-0 mt-2 text-muted small">@group.Description</p>
-            </div>
-            <div class="card-body p-0">
-                <div class="table-responsive">
-                    <table class="table table-hover mb-0">
-                        <thead>
-                            <tr>
-                                <th style="width: 20%">Property Key</th>
-                                <th style="width: 25%">Name</th>
-                                <th>Description</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @foreach (var prop in FilteredProperties(group))
-                            {
-                                <tr class="property-row" data-search-text="@(prop.Key.ToLowerInvariant()) @(prop.Description.Name.ToLowerInvariant()) @(prop.Description.Description.ToLowerInvariant())">
-                                    <td><code class="property-key">@prop.Key</code></td>
-                                    <td><strong>@prop.Description.Name</strong></td>
-                                    <td class="text-muted">@prop.Description.Description</td>
-                                </tr>
-                            }
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-        </div>
+        <p role="status">No properties match.</p>
     }
 
-    <div class="card bg-light">
-        <div class="card-body">
-            <h5><i class="bi bi-lightbulb" aria-hidden="true"></i> Additional Resources</h5>
-            <ul class="mb-0">
-                <li>
-                    <a href="https://datatracker.ietf.org/doc/html/rfc6763" target="_blank" rel="noopener">
-                        RFC 6763 - DNS-Based Service Discovery
-                    </a>
-                </li>
-                <li>
-                    <a href="http://www.dns-sd.org/txtrecords.html" target="_blank" rel="noopener">
-                        DNS-SD TXT Record Format
-                    </a>
-                </li>
-                <li>
-                    <a href="https://developer.apple.com/bonjour/" target="_blank" rel="noopener">
-                        Apple Bonjour Documentation
-                    </a>
-                </li>
-            </ul>
-        </div>
-    </div>
+    @foreach (var (group, properties) in groups)
+    {
+        <section class="page-section">
+            <h2>@group.Name</h2>
+            <p class="muted">@group.Description</p>
+            <div class="table-wrap">
+                <table class="data-table reference">
+                    <thead><tr><th>Key</th><th>Name</th><th>Description</th></tr></thead>
+                    <tbody>
+                        @foreach (var property in properties)
+                        {
+                            <tr>
+                                <td><code>@property.Key</code></td>
+                                <td>@property.Description.Name</td>
+                                <td>@property.Description.Description</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    }
+
+    <section class="page-section">
+        <h2>Read more</h2>
+        <ul>
+            <li><a href="https://datatracker.ietf.org/doc/html/rfc6763" target="_blank" rel="noopener">RFC 6763: DNS-Based Service Discovery</a></li>
+            <li><a href="http://www.dns-sd.org/txtrecords.html" target="_blank" rel="noopener">DNS-SD TXT record format</a></li>
+            <li><a href="https://developer.apple.com/bonjour/" target="_blank" rel="noopener">Apple Bonjour documentation</a></li>
+        </ul>
+    </section>
 </div>
 
 @code {
-    private IEnumerable<PropertyGroup> PropertyGroups { get; set; } = [];
-    private string SearchTerm { get; set; } = string.Empty;
+    private string? _search = "";
 
-    protected override void OnInitialized()
+    private bool Matches((string Key, PropertyDescription Description) property)
     {
-        PropertyGroups = PropertyDescriptionHelper.GetAllPropertyGroups();
-    }
-
-    private IEnumerable<PropertyGroup> FilteredPropertyGroups
-    {
-        get
-        {
-            if (string.IsNullOrWhiteSpace(SearchTerm))
-                return PropertyGroups;
-
-            var searchLower = SearchTerm.ToLowerInvariant();
-            return PropertyGroups.Where(g => FilteredProperties(g).Any());
-        }
-    }
-
-    private IEnumerable<(string Key, PropertyDescription Description)> FilteredProperties(PropertyGroup group)
-    {
-        if (string.IsNullOrWhiteSpace(SearchTerm))
-            return group.Properties;
-
-        var searchLower = SearchTerm.ToLowerInvariant();
-        return group.Properties.Where(p =>
-            p.Key.ToLowerInvariant().Contains(searchLower) ||
-            p.Description.Name.ToLowerInvariant().Contains(searchLower) ||
-            p.Description.Description.ToLowerInvariant().Contains(searchLower));
+        var search = _search?.Trim() ?? "";
+        return property.Key.Contains(search, StringComparison.OrdinalIgnoreCase)
+            || property.Description.Name.Contains(search, StringComparison.OrdinalIgnoreCase)
+            || property.Description.Description.Contains(search, StringComparison.OrdinalIgnoreCase);
     }
 }

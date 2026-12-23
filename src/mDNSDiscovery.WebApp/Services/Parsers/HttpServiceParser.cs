@@ -56,8 +56,7 @@ public class HttpServiceParser : DeviceParserBase
                 var httpClient = CreateHttpClientWithTimeout(_httpClientFactory, info.IsSecure ? "InsecureClient" : "", 3);
 
                 var path = !string.IsNullOrEmpty(info.Path) ? info.Path : "/";
-                var protocol = info.IsSecure ? "https" : "http";
-                var url = $"{protocol}://{device.IPAddress}:{info.Port}{path}";
+                var url = DeviceUrl.For(device.IPAddress, info.Port, path, info.IsSecure);
 
                 info.Url = url;
 
