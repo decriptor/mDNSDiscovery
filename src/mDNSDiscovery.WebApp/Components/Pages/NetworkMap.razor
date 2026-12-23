@@ -198,8 +198,19 @@
     {
         if (firstRender)
         {
-            _jsModule = await JS.InvokeAsync<IJSObjectReference>("import", "./js/network-map.js");
+            try
+            {
+                _jsModule = await JS.InvokeAsync<IJSObjectReference>("import", "./js/network-map.js");
+            }
+            catch (JSDisconnectedException)
+            {
+                return;
+            }
+
             await RefreshMap();
+
+            // Unlike an event handler, OnAfterRenderAsync does not trigger a render when it completes.
+            StateHasChanged();
         }
     }
 
@@ -223,13 +234,18 @@
             .Distinct()
             .Count();
 
-        StateHasChanged();
-
         if (_jsModule != null)
         {
             // Prepare network data for visualization
             var networkData = PrepareNetworkData(devices);
-            await _jsModule.InvokeVoidAsync("renderNetworkMap", networkData, GroupBySubnet);
+            try
+            {
+                await _jsModule.InvokeVoidAsync("renderNetworkMap", networkData, GroupBySubnet);
+            }
+            catch (JSDisconnectedException)
+            {
+                // JavaScript side already disconnected
+            }
         }
     }
 

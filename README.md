@@ -2,7 +2,7 @@
 
 > A powerful, real-time network device discovery and analysis tool for developers and QA engineers
 
-[![.NET 10.0](https://img.shields.io/badge/.NET-10.0-512BD4)](https://dotnet.microsoft.com/)
+[![.NET 11.0](https://img.shields.io/badge/.NET-11.0-512BD4)](https://dotnet.microsoft.com/)
 [![Blazor](https://img.shields.io/badge/Blazor-Interactive%20Server-512BD4)](https://dotnet.microsoft.com/apps/aspnet/web-apps/blazor)
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
@@ -58,7 +58,7 @@
 
 ### Prerequisites
 
-- [.NET 10.0 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) or later
+- [.NET 11.0 SDK](https://dotnet.microsoft.com/download/dotnet/11.0) or later
 - Windows, macOS, or Linux
 - Network with mDNS/Bonjour enabled (enabled by default on most networks)
 
@@ -78,7 +78,7 @@ cd src/mDNSDiscovery.WebApp
 dotnet run
 ```
 
-The application will open in your default browser at `https://localhost:5001`
+The application will open in your default browser at `https://localhost:7015`
 
 ---
 
@@ -120,7 +120,7 @@ Click any device to see:
 
 ### Technology Stack
 
-- **Frontend:** Blazor Interactive Server (.NET 10.0)
+- **Frontend:** Blazor Interactive Server (.NET 11.0)
 - **Backend:** ASP.NET Core with .NET Aspire
 - **Discovery:** Zeroconf library for mDNS
 - **Protocols:** 20+ vendor-specific parsers
@@ -454,14 +454,14 @@ See [PARSER_REFACTORING_GUIDE.md](PARSER_REFACTORING_GUIDE.md) for detailed docu
 ### NuGet Packages
 
 - **Zeroconf** (3.7.16) - mDNS discovery
-- **plist-cil** (2.3.1) - Apple property list parsing
-- **Aspire.Hosting.AppHost** (9.5.1) - .NET Aspire orchestration
-- **Microsoft.Extensions.Http.Resilience** (9.9.0) - HTTP resilience
+- **plist-cil** (3.0.20) - Apple property list parsing
+- **Aspire.Hosting.AppHost** / **Aspire.Hosting.Dotnet** (17.0.2) - .NET Aspire orchestration
+- **Microsoft.Extensions.Http.Resilience** (11.1.0) - HTTP resilience
 - **OpenTelemetry** - Observability and telemetry
 
 ### Runtime Requirements
 
-- .NET 10.0 Runtime
+- .NET 11.0 Runtime
 - Network access for mDNS (UDP 5353)
 - HTTP/HTTPS ports for device querying
 
@@ -621,7 +621,7 @@ Each parser includes:
 
 ### Q: Can I use this on Windows/Mac/Linux?
 
-**A:** Yes! .NET 10.0 runs on all platforms. mDNS discovery works on all platforms.
+**A:** Yes! .NET 11.0 runs on all platforms. mDNS discovery works on all platforms.
 
 ### Q: Does this work with Docker containers?
 
@@ -730,7 +730,7 @@ See [LICENSE](LICENSE) file for full details.
 
 ### Built With
 
-- [.NET 10.0](https://dotnet.microsoft.com/) - Application framework
+- [.NET 11.0](https://dotnet.microsoft.com/) - Application framework
 - [Blazor](https://dotnet.microsoft.com/apps/aspnet/web-apps/blazor) - Web UI framework
 - [Zeroconf](https://github.com/novotnyllc/Zeroconf) - mDNS discovery library
 - [plist-cil](https://github.com/claunia/plist-cil) - Apple property list parsing

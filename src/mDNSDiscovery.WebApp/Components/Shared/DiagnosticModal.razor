@@ -37,6 +37,8 @@
 </div>
 
 @code {
+    private static readonly JsonSerializerOptions CaseInsensitiveJson = new() { PropertyNameCaseInsensitive = true };
+
     private ElementReference ModalElement { get; set; }
     private string ModalTitle { get; set; } = "Diagnostic Results";
     private bool IsLoading { get; set; }
@@ -60,11 +62,18 @@
         IsLoading = true;
         DiagnosticResult = null;
 
-        // Import modal helper module on first use
-        _modalModule ??= await JS.InvokeAsync<IJSObjectReference>("import", "./js/modal-helper.js");
+        try
+        {
+            // Import modal helper module on first use
+            _modalModule ??= await JS.InvokeAsync<IJSObjectReference>("import", "./js/modal-helper.js");
 
-        // Show modal using safe JavaScript module
-        await _modalModule.InvokeVoidAsync("showModal", "diagnosticModal");
+            // Show modal using safe JavaScript module
+            await _modalModule.InvokeVoidAsync("showModal", "diagnosticModal");
+        }
+        catch (JSDisconnectedException)
+        {
+            return;
+        }
 
         try
         {
@@ -92,10 +101,7 @@
             response.EnsureSuccessStatusCode();
 
             var json = await response.Content.ReadAsStringAsync();
-            DiagnosticResult = JsonSerializer.Deserialize<DiagnosticResultModel>(json, new JsonSerializerOptions
-            {
-                PropertyNameCaseInsensitive = true
-            });
+            DiagnosticResult = JsonSerializer.Deserialize<DiagnosticResultModel>(json, CaseInsensitiveJson);
         }
         catch (Exception ex)
         {
@@ -116,7 +122,14 @@
     {
         if (_modalModule != null)
         {
-            await _modalModule.InvokeVoidAsync("hideModal", "diagnosticModal");
+            try
+            {
+                await _modalModule.InvokeVoidAsync("hideModal", "diagnosticModal");
+            }
+            catch (JSDisconnectedException)
+            {
+                // JavaScript side already disconnected
+            }
         }
     }
 
@@ -124,7 +137,14 @@
     {
         if (_modalModule != null)
         {
-            await _modalModule.DisposeAsync();
+            try
+            {
+                await _modalModule.DisposeAsync();
+            }
+            catch (JSDisconnectedException)
+            {
+                // JavaScript side already disconnected
+            }
         }
     }
 

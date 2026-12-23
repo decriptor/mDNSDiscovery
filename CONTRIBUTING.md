@@ -17,8 +17,8 @@ Thank you for your interest in contributing! This project maintains high code qu
 ### 1. Set Up Development Environment
 
 ```bash
-# Install .NET 10.0 SDK
-https://dotnet.microsoft.com/download/dotnet/10.0
+# Install .NET 11.0 SDK
+https://dotnet.microsoft.com/download/dotnet/11.0
 
 # Clone the repository
 git clone <repository-url>
@@ -146,7 +146,7 @@ builder.Services.AddSingleton<IDeviceParser, YourDeviceParser>();
 ```bash
 dotnet build
 dotnet run
-# Navigate to http://localhost:5000
+# Navigate to http://localhost:5297
 # Verify your device appears
 ```
 

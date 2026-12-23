@@ -500,13 +500,24 @@
     {
         if (CurrentDevice == null) return;
 
-        await JS.InvokeVoidAsync("navigator.clipboard.writeText", CurrentDevice.IPAddress);
-        CopyButtonText = "Copied!";
+        try
+        {
+            await JS.InvokeVoidAsync("navigator.clipboard.writeText", CurrentDevice.IPAddress);
+            CopyButtonText = "Copied!";
+        }
+        catch (JSDisconnectedException)
+        {
+            return;
+        }
+        catch (JSException)
+        {
+            // Clipboard access is denied without permission, and unavailable over plain HTTP.
+            CopyButtonText = "Copy failed";
+        }
         StateHasChanged();
 
         await Task.Delay(2000);
         CopyButtonText = "Copy IP Address";
-        StateHasChanged();
     }
 
     private async Task RunDiagnostic(string type)
@@ -542,26 +553,6 @@
         }
 
         return null;
-    }
-
-    public static string PrettyPrintJson(string? json)
-    {
-        if (string.IsNullOrWhiteSpace(json))
-            return string.Empty;
-
-        try
-        {
-            var jsonElement = JsonSerializer.Deserialize<JsonElement>(json);
-            return JsonSerializer.Serialize(jsonElement, new JsonSerializerOptions
-            {
-                WriteIndented = true
-            });
-        }
-        catch
-        {
-            // If it's not valid JSON, return as-is
-            return json;
-        }
     }
 
     public void Dispose()
