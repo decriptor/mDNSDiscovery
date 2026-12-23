@@ -62,8 +62,7 @@ public static partial class DiagnosticsEndpoints
                 return Results.BadRequest(new { error = "Invalid IP address or hostname" });
             }
 
-            var commonPorts = new[] { 21, 22, 23, 25, 53, 80, 110, 143, 443, 445, 548, 631, 3389, 5000, 5353, 8008, 8080, 8443, 9000 };
-            var result = await diagnosticsService.PortScanAsync(ip, commonPorts);
+            var result = await diagnosticsService.PortScanAsync(ip, [.. DiagnosticTool.CommonPorts]);
             return Results.Json(result);
         });
 

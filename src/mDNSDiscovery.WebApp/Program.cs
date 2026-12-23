@@ -77,6 +77,7 @@ builder.Services.AddSingleton<DeviceQueryService>();
 builder.Services.AddSingleton<NetworkDiagnosticsService>();
 builder.Services.AddSingleton<DeviceCacheService>();
 builder.Services.AddSingleton<DeviceHttpClient>();
+builder.Services.AddScoped<DeviceSession>();
 builder.Services.AddHostedService<CacheCleanupService>();
 
 // Single shared MdnsDiscoveryService instance: hosted (runs the scan loop) and injectable

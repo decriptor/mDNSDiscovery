@@ -14,7 +14,7 @@ public class DeviceQueryService
         _logger = logger;
     }
 
-    public async Task<DeviceExtendedInfo> QueryDeviceAsync(DeviceInfo device)
+    public virtual async Task<DeviceExtendedInfo> QueryDeviceAsync(DeviceInfo device)
     {
         var info = new DeviceExtendedInfo { Device = device };
 
